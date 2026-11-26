@@ -1,0 +1,60 @@
+<% check = integration.health %>
+<% status = integration.active? ? check&.status : "skipped" %>
+<div id="<%= integration.kind %>" class="card bg-base-100 shadow-sm">
+  <div class="card-body gap-3">
+    <div class="flex items-start gap-3 <%= 'opacity-50 grayscale' unless integration.active? %>">
+      <%= image_tag "services/#{integration.kind}.svg", alt: "", class: "size-10 shrink-0" %>
+      <div class="flex-1">
+        <h2 class="card-title"><%= integration.name %></h2>
+        <p class="text-sm opacity-70"><%= integration.meta[:unlocks] %></p>
+      </div>
+      <% label = if !integration.configured? then "Not configured"
+                 elsif !integration.enabled? then "Not used"
+                 elsif check.nil? then "Not tested"
+                 elsif check.status == "ok" then "Connected"
+                 else "Error" end %>
+      <%= status_badge status, label %>
+    </div>
+
+    <% if integration.active? && check %>
+      <p class="text-sm <%= 'text-error' if check.status == 'fail' %>">
+        <%= check.message %> <span class="opacity-50">· tested <%= time_ago_in_words(check.checked_at) %> ago</span>
+      </p>
+    <% end %>
+    <% if integration.credentials_unreadable? %>
+      <div role="alert" class="alert alert-warning alert-soft text-sm">The saved secret can't be decrypted (the app's secret key changed). Re-enter it.</div>
+    <% end %>
+
+    <%= form_with url: settings_integration_path(integration.kind), method: :patch, scope: :integration do |f| %>
+      <fieldset class="fieldset">
+        <% integration.fields.each do |field| %>
+          <legend class="fieldset-legend">
+            <%= field == "url" ? "URL" : field.humanize %>
+            <% if integration.locked?(field) %><span class="badge badge-xs badge-info badge-soft"><%= icon "lock", "size-3" %> set by environment</span><% end %>
+          </legend>
+          <% if field == "url" %>
+            <%= f.url_field :url, value: integration.value("url"), disabled: integration.locked?("url"),
+                  placeholder: "http://192.168.1.106:#{integration.meta[:port]}", class: "input input-sm w-full" %>
+          <% else %>
+            <% saved = integration.value(field).present? %>
+            <%= f.password_field field, disabled: integration.locked?(field), autocomplete: "off",
+                  placeholder: saved ? "•••••••• saved — leave blank to keep" : (integration.meta[:optional_secrets] ? "optional" : ""),
+                  class: "input input-sm w-full" %>
+          <% end %>
+        <% end %>
+        <label class="label mt-2">
+          <%= f.check_box :enabled, checked: integration.enabled?, class: "toggle toggle-sm toggle-primary" %>
+          I use <%= integration.name %>
+        </label>
+      </fieldset>
+      <div class="card-actions justify-end mt-2">
+        <%= f.button class: "btn btn-primary btn-sm" do %><%= icon "plug" %> Save & test<% end %>
+      </div>
+    <% end %>
+    <% if integration.configured? %>
+      <div class="card-actions justify-end -mt-2">
+        <%= button_to test_settings_integration_path(integration.kind), class: "btn btn-ghost btn-sm" do %><%= icon "refresh-cw" %> Test again<% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+<nav class="navbar bg-base-100 shadow-sm px-4 gap-2">
+  <div class="flex-1 flex items-center gap-2">
+    <%= link_to root_path, class: "btn btn-ghost text-lg font-bold" do %>🐧 ShrinkMyEvilPenguin<% end %>
+    <ul class="menu menu-horizontal gap-1">
+      <li>
+        <%= link_to root_path, class: ("menu-active" if request.path == root_path || request.path == browse_path) do %>
+          <%= icon "film" %> Library
+        <% end %>
+      </li>
+      <li>
+        <%= link_to health_path, class: ("menu-active" if request.path == health_path) do %>
+          <%= icon "activity" %> Health <%= status_dot HealthCheck.overall, size: "status-sm" %>
+        <% end %>
+      </li>
+      <li><%= nav_link "Presets", presets_path, "sliders-horizontal" %></li>
+      <% if Current.user.admin? %>
+        <li><%= nav_link "Settings", "/settings", "settings" %></li>
+        <li><%= nav_link "Queue", "/admin/jobs", "folder-tree" %></li>
+      <% end %>
+    </ul>
+  </div>
+  <div class="flex items-center gap-2">
+    <span class="text-sm opacity-70 hidden md:inline"><%= Current.user.email_address %></span>
+    <%= button_to session_path, method: :delete, class: "btn btn-ghost btn-sm", title: "Sign out" do %>
+      <%= icon "log-out" %>
+    <% end %>
+  </div>
+</nav>

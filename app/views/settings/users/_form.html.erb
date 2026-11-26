@@ -1,0 +1,24 @@
+<%= form_with model: [ :settings, user ], class: "card bg-base-100 shadow-sm max-w-md" do |f| %>
+  <div class="card-body">
+    <% if user.errors.any? %>
+      <div role="alert" class="alert alert-error alert-soft text-sm"><%= user.errors.full_messages.to_sentence %></div>
+    <% end %>
+    <fieldset class="fieldset">
+      <legend class="fieldset-legend">Email</legend>
+      <%= f.email_field :email_address, required: true, class: "input w-full" %>
+      <legend class="fieldset-legend">Password</legend>
+      <%= f.password_field :password, required: user.new_record?, minlength: 8, autocomplete: "new-password", class: "input w-full",
+            placeholder: ("leave blank to keep the current one" if user.persisted?) %>
+      <legend class="fieldset-legend">Confirm password</legend>
+      <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "input w-full" %>
+      <label class="label mt-2">
+        <%= f.check_box :admin, class: "toggle toggle-sm", disabled: user == Current.user %>
+        Admin (manages settings, integrations and users)
+      </label>
+    </fieldset>
+    <div class="card-actions justify-end">
+      <%= link_to "Cancel", settings_users_path, class: "btn btn-ghost btn-sm" %>
+      <%= f.submit "Save", class: "btn btn-primary btn-sm" %>
+    </div>
+  </div>
+<% end %>

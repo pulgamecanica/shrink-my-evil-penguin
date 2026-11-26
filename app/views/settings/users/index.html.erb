@@ -1,0 +1,24 @@
+<%= render "shared/page_header", title: "Settings" do %>
+  <%= link_to "Add user", new_settings_user_path, class: "btn btn-primary btn-sm" %>
+<% end %>
+<%= render "shared/settings_tabs" %>
+<div class="card bg-base-100 shadow-sm">
+  <table class="table">
+    <thead><tr><th>Email</th><th>Role</th><th></th></tr></thead>
+    <tbody>
+      <% @users.each do |user| %>
+        <tr>
+          <td><%= user.email_address %> <%= "(you)" if user == Current.user %></td>
+          <td><span class="badge badge-sm <%= user.admin? ? 'badge-primary' : 'badge-ghost' %>"><%= user.admin? ? "Admin" : "User" %></span></td>
+          <td class="text-right">
+            <%= link_to "Edit", edit_settings_user_path(user), class: "btn btn-ghost btn-xs" %>
+            <% unless user == Current.user %>
+              <%= button_to "Remove", settings_user_path(user), method: :delete, form_class: "inline", class: "btn btn-ghost btn-xs text-error",
+                    data: { turbo_confirm: "Remove #{user.email_address}?" } %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

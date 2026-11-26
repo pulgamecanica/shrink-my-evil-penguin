@@ -1,0 +1,113 @@
+<%= turbo_stream_from :library %>
+<% content_for :title, "Library" %>
+<div data-controller="browse" data-browse-parent-url-value="<%= parent_browse_path(@root, @path) %>" class="space-y-4 pb-24">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">Library</h1>
+      <div class="breadcrumbs text-sm py-0">
+        <ul>
+          <li><%= link_to "All libraries", root_path %></li>
+          <% if @path %>
+            <% browse_crumbs(@root, @path).each do |name, path| %><li><%= link_to name, browse_path(path:) %></li><% end %>
+          <% end %>
+        </ul>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 text-sm">
+      <% if @scan["state"] == "running" %>
+        <span class="opacity-70">Scanning <%= @scan["done"] %>/<%= @scan["total"] %></span>
+        <progress class="progress progress-primary w-32" value="<%= @scan["done"] %>" max="<%= [ @scan["total"].to_i, 1 ].max %>"></progress>
+      <% elsif @scan["finished"] %>
+        <span class="opacity-60">Scanned <%= time_ago_in_words(Time.iso8601(@scan["finished"])) %> ago</span>
+      <% end %>
+      <% if @scan["error"] %><span class="badge badge-error badge-soft" title="<%= @scan["error"] %>">last scan failed</span><% end %>
+      <% @match.except("finished").reject { _2.in?(%w[ok skipped]) }.each do |kind, error| %>
+        <span class="badge badge-warning badge-soft" title="<%= error %>"><%= Integration::KINDS.dig(kind, :name) %>: not matched</span>
+      <% end %>
+      <%= button_to rescan_browse_path, class: "btn btn-sm", disabled: @scan["state"] == "running" do %><%= icon "refresh-cw" %> Rescan<% end %>
+    </div>
+  </div>
+
+  <% if @nodes.sum(&:count).zero? %>
+    <div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center">
+      <%= icon "film", "size-10 opacity-40" %>
+      <p>No media found yet. Press <strong>Rescan</strong>; the Health page shows whether storage is reachable.</p>
+    </div></div>
+  <% else %>
+    <div class="card bg-base-100 shadow-sm overflow-x-auto">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th class="w-8"></th><th>Name</th><th class="w-56">Size</th><th>Video</th><th>Audio</th><th class="text-right">Subs</th><th>Links</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% max = @nodes.map(&:size).max.to_f %>
+          <% @nodes.each do |node| %>
+            <tr data-browse-target="row" data-entries="<%= node.entries.to_json %>"
+                <% if node.folder? %>data-href="<%= browse_path(path: node.path) %>"<% end %>
+                class="hover:bg-base-200 cursor-default">
+              <td><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" data-action="change->browse#toggleRow" tabindex="-1"></td>
+              <td class="max-w-md">
+                <% if node.folder? %>
+                  <%= link_to browse_path(path: node.path), class: "link link-hover font-medium" do %>📁 <%= node.name %><% end %>
+                  <span class="text-xs opacity-50"><%= pluralize(node.count, "file") %></span>
+                <% else %>
+                  <span class="break-all"><%= node.name %></span>
+                  <% if node.file.probe_error %><span class="badge badge-xs badge-error badge-soft" title="<%= node.file.probe_error %>">unreadable</span><% end %>
+                <% end %>
+              </td>
+              <td>
+                <div class="flex items-center gap-2">
+                  <progress class="progress progress-primary w-24" value="<%= node.size %>" max="<%= max %>"></progress>
+                  <span class="font-mono text-xs whitespace-nowrap"><%= number_to_human_size(node.size, precision: 3) %></span>
+                </div>
+              </td>
+              <% if (info = node.info) %>
+                <td class="whitespace-nowrap text-xs"><%= [ info.video_codec, info.resolution, info.container ].compact.join(" · ") %></td>
+                <td><div class="flex flex-wrap gap-1"><% info.audio_langs.each { %><%= audio_badge(_1, @preset, info.original_lang) %><% } %></div></td>
+                <td class="text-right text-xs"><%= info.subtitle_count %></td>
+              <% else %>
+                <td colspan="3"></td>
+              <% end %>
+              <td class="whitespace-nowrap">
+                <div class="flex items-center gap-1.5 text-xs">
+                  <% arr = node.path.start_with?(*Config.get(:show_libraries)) ? "sonarr" : "radarr" %>
+                  <%= service_mark arr, node.tracked.positive?,
+                        node.tracked.positive? ? "#{node.tracked}/#{node.count} tracked in #{arr.capitalize}" : "Not in #{arr.capitalize}: the untrack step will be skipped" %>
+                  <% if node.torrents.positive? %>
+                    <%= service_mark "qbittorrent", true, node.folder? ? "#{node.torrents}/#{node.count} files seeding a torrent" : "Torrent: #{node.info&.torrent_name}" %>
+                  <% elsif node.seeding.positive? %>
+                    <span title="Hardlinked, but no matching torrent found in qBittorrent">🔗</span>
+                  <% end %>
+                  <% if node.requesters.any? %>
+                    <span class="badge badge-xs badge-info badge-soft" title="Requested in Seerr"><%= icon "users", "size-3" %> <%= node.requesters.first(2).join(", ") %><%= " +#{node.requesters.size - 2}" if node.requesters.size > 2 %></span>
+                  <% end %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs opacity-60">
+      <kbd class="kbd kbd-xs">↑</kbd><kbd class="kbd kbd-xs">↓</kbd> or <kbd class="kbd kbd-xs">j</kbd><kbd class="kbd kbd-xs">k</kbd> move ·
+      <kbd class="kbd kbd-xs">space</kbd> select · <kbd class="kbd kbd-xs">enter</kbd> open ·
+      <kbd class="kbd kbd-xs">backspace</kbd> up · <kbd class="kbd kbd-xs">esc</kbd> clear selection.
+      Audio: green kept, amber removed by your default preset, <strong>bold</strong> = original language.
+      Logos: Radarr/Sonarr tracks it, qBittorrent torrent found (faded = no match; that step will be skipped).
+    </p>
+  <% end %>
+
+  <div class="fixed inset-x-0 bottom-0 z-40 p-3 pointer-events-none" data-browse-target="tray" hidden>
+    <div class="mx-auto max-w-6xl card bg-base-100 shadow-xl border border-base-300 pointer-events-auto">
+      <div class="card-body py-3 flex-row items-center justify-between gap-3">
+        <span><strong data-browse-target="count"></strong> selected · <span class="font-mono" data-browse-target="total"></span></span>
+        <div class="flex gap-2">
+          <button class="btn btn-ghost btn-sm" data-action="browse#clear">Clear</button>
+          <button class="btn btn-primary btn-sm" disabled title="The preflight report comes in the next build step">Plan shrink →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,52 @@
+# ShrinkMyEvilPenguin: deploy as one Coolify "Docker Compose" resource on the worker host (mini).
+# Host prerequisites (SPEC §3): the NFS automount at /mnt/yoga-media and /srv/smep/scratch owned by 1000:1000.
+x-app: &app
+  image: ghcr.io/pulgamecanica/shrink-my-evil-penguin:${SMEP_VERSION:-latest}
+  user: "1000:1000"
+  restart: unless-stopped
+  env_file:
+    - path: .env                                # every SMEP_* integration/setting variable (Coolify writes this file)
+      required: false
+  environment: &env
+    SECRET_KEY_BASE: ${SECRET_KEY_BASE:-}       # optional; generated into the storage volume when empty
+    SMEP_SETUP_TOKEN: ${SMEP_SETUP_TOKEN:-}     # optional; otherwise printed in the web log on first run
+    SMEP_ENCODE_SLOTS: ${SMEP_ENCODE_SLOTS:-1}
+    SMEP_NFS_HOST: ${SMEP_NFS_HOST:-}
+
+services:
+  web:
+    <<: *app
+    command: ["./bin/thrust", "./bin/rails", "server"]
+    ports:
+      - "${SMEP_PORT:-3000}:80"                # LAN/Tailscale only: don't give it a public domain
+    cpus: 1
+    mem_limit: 512m
+    volumes:
+      - storage:/rails/storage
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  worker:
+    <<: *app
+    command: ["./bin/jobs"]
+    depends_on:
+      web:
+        condition: service_healthy
+    cpus: ${SMEP_WORKER_CPUS:-24}
+    mem_limit: ${SMEP_WORKER_MEMORY:-4g}
+    stop_grace_period: 2m
+    volumes:
+      - storage:/rails/storage
+      - ${SMEP_SCRATCH_HOST_DIR:-/srv/smep/scratch}:/scratch
+      - type: bind
+        source: ${SMEP_MEDIA_HOST_DIR:-/mnt/yoga-media}
+        target: /data
+        bind:
+          propagation: rslave                   # see the NFS automount when it (re)mounts
+
+volumes:
+  storage:

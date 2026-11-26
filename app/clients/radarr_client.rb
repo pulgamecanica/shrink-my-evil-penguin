@@ -1,0 +1,2 @@
+class RadarrClient < ArrClient
+end

@@ -1,0 +1,29 @@
+<%= render "shared/page_header", title: "Presets", subtitle: "Saved settings for an operation. Pick one when you launch, and override fields for that run." do %>
+  <%= link_to "New preset", new_preset_path, class: "btn btn-primary btn-sm" %>
+<% end %>
+<div class="card bg-base-100 shadow-sm overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Profile</th><th>Keeps</th><th>Min gain</th><th></th></tr></thead>
+    <tbody>
+      <% @presets.each do |preset| %>
+        <tr>
+          <td class="font-medium"><%= preset.name %> <% if preset.default? %><span class="badge badge-sm badge-primary">default</span><% end %></td>
+          <td><%= Profile[preset.profile][:name] %></td>
+          <td>
+            <% preset.keep_langs.each do |lang| %><span class="badge badge-sm badge-ghost"><%= lang %></span><% end %>
+            <% if preset.keep_original_lang %><span class="badge badge-sm badge-ghost">+ original</span><% end %>
+            <% if preset.keep_forced_subs %><span class="badge badge-sm badge-ghost">+ forced subs</span><% end %>
+          </td>
+          <td><%= preset.min_gain_pct %>%</td>
+          <td class="text-right">
+            <%= link_to "Edit", edit_preset_path(preset), class: "btn btn-ghost btn-xs" %>
+            <% unless preset.default? %>
+              <%= button_to "Delete", preset_path(preset), method: :delete, form_class: "inline", class: "btn btn-ghost btn-xs text-error",
+                    data: { turbo_confirm: "Delete preset #{preset.name}?" } %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,5 @@
+<div role="tablist" class="tabs tabs-box w-fit">
+  <%= link_to "Integrations", settings_integrations_path, role: "tab", class: "tab #{'tab-active' if request.path.start_with?(settings_integrations_path)}" %>
+  <%= link_to "Storage & system", edit_settings_system_path, role: "tab", class: "tab #{'tab-active' if request.path.start_with?(edit_settings_system_path)}" %>
+  <%= link_to "Users", settings_users_path, role: "tab", class: "tab #{'tab-active' if request.path.start_with?(settings_users_path)}" %>
+</div>

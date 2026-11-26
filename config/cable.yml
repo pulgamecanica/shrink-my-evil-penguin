@@ -1,0 +1,15 @@
+# Solid Cable everywhere except test: broadcasts made by the worker container reach browsers
+# connected to the web container (the async adapter only works inside one process).
+development: &solid
+  adapter: solid_cable
+  connects_to:
+    database:
+      writing: cable
+  polling_interval: 0.1.seconds
+  message_retention: 1.day
+
+test:
+  adapter: test
+
+production:
+  <<: *solid

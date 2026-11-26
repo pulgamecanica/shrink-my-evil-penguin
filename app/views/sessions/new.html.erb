@@ -1,0 +1,16 @@
+<% content_for :title, "Sign in" %>
+<div class="card bg-base-100 shadow-sm max-w-sm mx-auto mt-16">
+  <div class="card-body">
+    <h1 class="card-title text-2xl">🐧 Sign in</h1>
+    <%= form_with url: session_path do |f| %>
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Email</legend>
+        <%= f.email_field :email_address, required: true, autofocus: true, autocomplete: "username", value: params[:email_address], class: "input w-full" %>
+        <legend class="fieldset-legend">Password</legend>
+        <%= f.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, class: "input w-full" %>
+      </fieldset>
+      <%= f.submit "Sign in", class: "btn btn-primary w-full mt-4" %>
+    <% end %>
+    <p class="text-xs opacity-60">Forgot your password? An admin can reset it in Settings → Users.</p>
+  </div>
+</div>

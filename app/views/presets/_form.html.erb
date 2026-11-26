@@ -1,0 +1,56 @@
+<%= form_with model: preset, class: "card bg-base-100 shadow-sm" do |f| %>
+  <div class="card-body">
+    <% if preset.errors.any? %>
+      <div role="alert" class="alert alert-error alert-soft text-sm"><%= preset.errors.full_messages.to_sentence %></div>
+    <% end %>
+    <div class="grid gap-x-8 md:grid-cols-2">
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend text-base">General</legend>
+        <legend class="fieldset-legend">Name</legend>
+        <%= f.text_field :name, required: true, class: "input w-full" %>
+        <label class="label mt-2"><%= f.check_box :default, class: "toggle toggle-sm toggle-primary" %> Default preset</label>
+        <legend class="fieldset-legend">Minimum gain to swap (%)</legend>
+        <%= f.number_field :min_gain_pct, min: 0, max: 90, class: "input w-full" %>
+        <p class="label whitespace-normal">If the result isn't at least this much smaller, the original is kept and nothing is untracked.</p>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend text-base">Tracks</legend>
+        <legend class="fieldset-legend">Keep languages</legend>
+        <%= f.text_field :keep_langs, value: preset.keep_langs.join(", "), class: "input w-full", placeholder: "eng, spa" %>
+        <p class="label whitespace-normal">ISO 639-2 codes (eng, spa, fra, deu, jpn…). Audio and subtitles in other languages are removed.</p>
+        <label class="label"><%= f.check_box :keep_original_lang, class: "toggle toggle-sm" %> Also keep the original language (from Radarr/Sonarr)</label>
+        <label class="label"><%= f.check_box :keep_forced_subs, class: "toggle toggle-sm" %> Keep forced subtitles</label>
+        <label class="label"><%= f.check_box :keep_image_subs, class: "toggle toggle-sm" %> Keep image subtitles (PGS/VobSub; often force transcoding)</label>
+        <label class="label"><%= f.check_box :drop_commentary, class: "toggle toggle-sm" %> Drop commentary tracks</label>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend text-base">Video</legend>
+        <legend class="fieldset-legend">Profile</legend>
+        <%= f.select :profile, Profile.options, {}, class: "select w-full" %>
+        <ul class="label flex-col items-start whitespace-normal">
+          <% Profile::ALL.each_value do |p| %><li><strong><%= p[:name] %>:</strong> <%= p[:note] %></li><% end %>
+        </ul>
+        <legend class="fieldset-legend">Quality (CRF)</legend>
+        <%= f.number_field :crf, min: 0, max: 63, class: "input w-full", placeholder: "profile default (HEVC 21, AV1 30)" %>
+        <p class="label">Lower = better quality and bigger files.</p>
+        <legend class="fieldset-legend">Encoder preset</legend>
+        <%= f.text_field :encoder_preset, class: "input w-full", placeholder: "profile default (HEVC slow, AV1 4)" %>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend text-base">Audio (Opus)</legend>
+        <% { opus_stereo_kbps: "Stereo", opus_51_kbps: "5.1", opus_71_kbps: "7.1" }.each do |field, label| %>
+          <legend class="fieldset-legend"><%= label %> (kbps)</legend>
+          <%= f.number_field field, min: 32, max: 768, class: "input w-full" %>
+        <% end %>
+        <p class="label whitespace-normal">Lossy audio already at or below these bitrates is copied as-is.</p>
+      </fieldset>
+    </div>
+    <div class="card-actions justify-end">
+      <%= link_to "Cancel", presets_path, class: "btn btn-ghost btn-sm" %>
+      <%= f.submit "Save preset", class: "btn btn-primary btn-sm" %>
+    </div>
+  </div>
+<% end %>

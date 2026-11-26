@@ -1,0 +1,5 @@
+<div class="toast toast-end toast-bottom z-50">
+  <% flash.each do |type, message| %>
+    <div class="alert <%= type.to_s == 'alert' ? 'alert-error' : 'alert-success' %> toast-fade shadow"><span><%= message %></span></div>
+  <% end %>
+</div>

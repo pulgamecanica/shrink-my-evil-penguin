@@ -1,0 +1,5 @@
+<%= render "shared/page_header", title: "Settings", subtitle: "Every service is optional. Without one, the steps that need it are skipped." do %><% end %>
+<%= render "shared/settings_tabs" %>
+<div class="grid gap-4 md:grid-cols-2">
+  <%= render partial: "settings/integrations/integration_card", collection: @integrations, as: :integration %>
+</div>

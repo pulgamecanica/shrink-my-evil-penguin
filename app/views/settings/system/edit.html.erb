@@ -1,0 +1,27 @@
+<%= render "shared/page_header", title: "Settings", subtitle: "Paths are as the worker container sees them. Defaults match the compose file." do %><% end %>
+<%= render "shared/settings_tabs" %>
+<%= form_with url: settings_system_path, method: :patch, scope: :config, class: "card bg-base-100 shadow-sm" do |f| %>
+  <div class="card-body">
+    <div class="grid gap-x-6 md:grid-cols-2">
+      <% Config.keys.each do |key| %>
+        <% value = Config.get(key) %>
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">
+            <%= key.to_s.humanize %>
+            <% source = Config.source(key) %>
+            <% if source == :env %><span class="badge badge-xs badge-info badge-soft"><%= icon "lock", "size-3" %> set by environment</span>
+            <% elsif source == :default %><span class="badge badge-xs badge-ghost">default</span>
+            <% end %>
+          </legend>
+          <% if Config::DEFAULTS[key].is_a?(Integer) %>
+            <%= f.number_field key, value:, min: 0, disabled: Config.locked?(key), class: "input input-sm w-full" %>
+          <% else %>
+            <%= f.text_field key, value: Array(value).join(", "), disabled: Config.locked?(key), class: "input input-sm w-full" %>
+          <% end %>
+          <p class="label whitespace-normal"><%= Config::HINTS[key] %></p>
+        </fieldset>
+      <% end %>
+    </div>
+    <div class="card-actions justify-end"><%= f.submit "Save", class: "btn btn-primary btn-sm" %></div>
+  </div>
+<% end %>

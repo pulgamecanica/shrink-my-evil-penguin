@@ -1,0 +1,36 @@
+<%= turbo_stream_from :health %>
+<%= render "shared/page_header", title: "Health", subtitle: "Checks run every minute on the worker. Each failing check says how to fix it." do %>
+  <%= status_badge HealthCheck.overall, "Overall: #{StatusHelper::LABELS.fetch(HealthCheck.overall)}" %>
+  <%= button_to run_health_path, class: "btn btn-sm" do %><%= icon "refresh-cw" %> Run now<% end %>
+<% end %>
+
+<% Check::GROUPS.each do |group| %>
+  <section class="card bg-base-100 shadow-sm">
+    <div class="card-body p-4">
+      <h2 class="card-title text-base"><%= group %></h2>
+      <ul class="list">
+        <% @checks.fetch(group, []).each do |check| %>
+          <% row = @rows[check.key] %>
+          <% status = effective_status(check, row) %>
+          <li class="list-row items-start">
+            <div class="pt-1.5"><%= status_dot status %></div>
+            <div class="list-col-grow">
+              <div class="font-medium"><%= check.title %></div>
+              <div class="text-sm opacity-80">
+                <% if status == "fail" && check.key == "worker" %>
+                  No report since <%= time_ago_in_words(row.checked_at) %> ago. Is the worker container running?
+                <% else %>
+                  <%= row&.message || "Not run yet" %>
+                <% end %>
+              </div>
+              <% if row&.fix.present? && status.in?(%w[warn fail]) %>
+                <div class="text-sm mt-1"><span class="opacity-70">Fix:</span> <code class="text-xs bg-base-200 rounded px-1.5 py-0.5 break-all"><%= row.fix %></code></div>
+              <% end %>
+            </div>
+            <div class="text-xs opacity-50 whitespace-nowrap"><%= "#{time_ago_in_words(row.checked_at)} ago" if row %></div>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+<% end %>

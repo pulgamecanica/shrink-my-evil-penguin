@@ -1,0 +1,2 @@
+class SonarrClient < ArrClient
+end

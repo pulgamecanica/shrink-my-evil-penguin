@@ -1,0 +1,33 @@
+<% content_for :title, "Setup" %>
+<div class="card bg-base-100 shadow-sm max-w-md mx-auto mt-16">
+  <div class="card-body">
+    <h1 class="card-title text-2xl">🐧 Welcome to ShrinkMyEvilPenguin</h1>
+    <% if @token_ok %>
+      <p class="opacity-70">Create the first account. It becomes the admin.</p>
+      <%= form_with model: @user, url: onboarding_path do |f| %>
+        <% if @user.errors.any? %>
+          <div role="alert" class="alert alert-error alert-soft text-sm"><%= @user.errors.full_messages.to_sentence %></div>
+        <% end %>
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Email</legend>
+          <%= f.email_field :email_address, required: true, autofocus: true, class: "input w-full" %>
+          <legend class="fieldset-legend">Password</legend>
+          <%= f.password_field :password, required: true, minlength: 8, class: "input w-full" %>
+          <legend class="fieldset-legend">Confirm password</legend>
+          <%= f.password_field :password_confirmation, required: true, class: "input w-full" %>
+        </fieldset>
+        <%= f.submit "Create admin account", class: "btn btn-primary w-full mt-4" %>
+      <% end %>
+    <% else %>
+      <div role="alert" class="alert alert-info alert-soft">
+        <%= icon "key-round", "size-5" %>
+        <div>
+          <p>This app isn't set up yet. To create the admin account, open the setup link printed in the
+            <strong>web</strong> container's log (in Coolify: the service's Logs tab):</p>
+          <code class="text-xs">Setup: open /onboarding?token=… on this app</code>
+          <p class="text-xs opacity-70 mt-2">Or set <code>SMEP_SETUP_TOKEN</code> yourself and open <code>/onboarding?token=&lt;it&gt;</code>.</p>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

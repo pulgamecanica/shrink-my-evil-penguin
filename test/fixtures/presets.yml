@@ -1,0 +1,8 @@
+balanced:
+  name: Balanced
+  default: true
+  values: { "profile": "hevc" }
+
+quick:
+  name: Quick cleanup
+  values: { "profile": "tracks-only" }

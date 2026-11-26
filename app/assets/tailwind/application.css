@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@source not "./daisyui{,*}.mjs";
+@plugin "./daisyui.mjs" {
+  themes: dim --default;
+}
+
+/* Flash toasts fade out on their own; no JS needed. */
+@keyframes smep-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+.toast-fade { animation: smep-fade 6s forwards; }

@@ -1,0 +1,98 @@
+import { Controller } from "@hotwired/stimulus"
+import { visit } from "@hotwired/turbo"
+
+// ncdu-style keyboard navigation + a selection that survives moving between folders (localStorage).
+// Each row carries data-entries = [[mediaFileId, bytes], ...] for everything beneath it.
+const KEY = "smep:selection"
+
+export default class extends Controller {
+  static targets = ["row", "tray", "count", "total"]
+  static values = { parentUrl: String }
+
+  connect() {
+    this.cursor = 0
+    this.onKey = this.key.bind(this)
+    this.onMorph = () => this.render()
+    document.addEventListener("keydown", this.onKey)
+    document.addEventListener("turbo:morph", this.onMorph)
+    this.render()
+  }
+
+  disconnect() {
+    document.removeEventListener("keydown", this.onKey)
+    document.removeEventListener("turbo:morph", this.onMorph)
+  }
+
+  key(event) {
+    if (event.target.closest("input:not([type=checkbox]), textarea, select") || event.metaKey || event.ctrlKey || event.altKey) return
+    const row = this.rowTargets[this.cursor]
+    const actions = {
+      ArrowDown: () => this.move(1), j: () => this.move(1),
+      ArrowUp: () => this.move(-1), k: () => this.move(-1),
+      " ": () => row && this.toggle(row),
+      Enter: () => row?.dataset.href && visit(row.dataset.href),
+      ArrowRight: () => row?.dataset.href && visit(row.dataset.href), l: () => row?.dataset.href && visit(row.dataset.href),
+      Backspace: () => visit(this.parentUrlValue), ArrowLeft: () => visit(this.parentUrlValue), h: () => visit(this.parentUrlValue),
+      Escape: () => this.clear()
+    }
+    if (!actions[event.key]) return
+    event.preventDefault()
+    actions[event.key]()
+  }
+
+  move(step) {
+    this.cursor = Math.min(Math.max(this.cursor + step, 0), this.rowTargets.length - 1)
+    this.render()
+    this.rowTargets[this.cursor]?.scrollIntoView({ block: "nearest" })
+  }
+
+  toggleRow(event) {
+    const row = event.target.closest("tr")
+    this.cursor = this.rowTargets.indexOf(row)
+    this.toggle(row)
+  }
+
+  toggle(row) {
+    const selection = this.selection
+    const entries = JSON.parse(row.dataset.entries)
+    const all = entries.every(([id]) => id in selection)
+    entries.forEach(([id, size]) => (all ? delete selection[id] : (selection[id] = size)))
+    this.selection = selection
+  }
+
+  clear() {
+    this.selection = {}
+  }
+
+  get selection() {
+    return JSON.parse(localStorage.getItem(KEY) || "{}")
+  }
+
+  set selection(value) {
+    localStorage.setItem(KEY, JSON.stringify(value))
+    this.render()
+  }
+
+  render() {
+    const selection = this.selection
+    this.rowTargets.forEach((row, i) => {
+      const ids = JSON.parse(row.dataset.entries).map(([id]) => id)
+      const picked = ids.filter((id) => id in selection).length
+      const box = row.querySelector("input[type=checkbox]")
+      box.checked = picked > 0 && picked === ids.length
+      box.indeterminate = picked > 0 && picked < ids.length
+      row.classList.toggle("bg-base-300", i === this.cursor)
+    })
+    const sizes = Object.values(selection)
+    this.trayTarget.hidden = sizes.length === 0
+    this.countTarget.textContent = `${sizes.length} file${sizes.length === 1 ? "" : "s"}`
+    this.totalTarget.textContent = humanSize(sizes.reduce((sum, size) => sum + size, 0))
+  }
+}
+
+function humanSize(bytes) {
+  const units = ["B", "KB", "MB", "GB", "TB"]
+  let i = 0
+  while (bytes >= 1000 && i < units.length - 1) { bytes /= 1000; i++ }
+  return `${bytes.toFixed(i > 2 ? 1 : 0)} ${units[i]}`
+}

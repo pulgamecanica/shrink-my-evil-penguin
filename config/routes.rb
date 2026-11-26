@@ -1,0 +1,31 @@
+Rails.application.routes.draw do
+  resource :session, only: %i[new create destroy]
+  resource :onboarding, only: %i[show create], controller: "onboarding" do
+    post :finish
+  end
+
+  resource :health, only: :show, controller: "health" do
+    post :run
+  end
+
+  resource :browse, only: :show, controller: "browse" do
+    post :rescan
+  end
+
+  resources :presets, except: :show
+
+  namespace :settings do
+    get "/", to: redirect("/settings/integrations")
+    resources :integrations, only: %i[index update], param: :kind do
+      post :test, on: :member
+    end
+    resource :system, only: %i[edit update], controller: "system"
+    resources :users, except: :show
+  end
+
+  mount MissionControl::Jobs::Engine, at: "/admin/jobs"
+
+  get "up" => "rails/health#show", as: :rails_health_check
+
+  root "browse#show"
+end

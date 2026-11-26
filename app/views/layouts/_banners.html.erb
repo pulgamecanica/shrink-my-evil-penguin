@@ -1,0 +1,33 @@
+<% if onboarding? %>
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body py-4 gap-3">
+      <ul class="steps steps-horizontal w-full text-sm">
+        <% onboarding_steps.each_with_index do |(label, _), i| %>
+          <li class="step <%= 'step-primary' if i <= onboarding_step_index %>"><%= label %></li>
+        <% end %>
+      </ul>
+      <div class="flex items-center justify-between gap-3">
+        <p class="text-sm opacity-70">First-run setup. Every field has a default, so skipping is fine; you can change everything later.</p>
+        <% next_path = onboarding_steps[onboarding_step_index + 1]&.last %>
+        <% if next_path %>
+          <%= link_to "Next →", next_path, class: "btn btn-primary btn-sm" %>
+        <% else %>
+          <%= button_to "Finish setup", finish_onboarding_path, class: "btn btn-primary btn-sm" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<% if HealthCheck.storage_offline? %>
+  <div role="alert" class="alert alert-error">
+    <%= icon "hard-drive", "size-5" %>
+    <span><strong>Storage offline.</strong> Anything that needs the media disk is paused until it's back.
+      <%= link_to "Details", health_path, class: "link" %></span>
+  </div>
+<% elsif !HealthCheck.worker_alive? && !onboarding? %>
+  <div role="alert" class="alert alert-warning">
+    <%= icon "triangle-alert", "size-5" %>
+    <span><strong>The worker isn't reporting.</strong> Background work and health checks won't run until the worker container is up.</span>
+  </div>
+<% end %>
