@@ -7,3 +7,9 @@
 /* Flash toasts fade out on their own; no JS needed. */
 @keyframes smep-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 .toast-fade { animation: smep-fade 6s forwards; }
+
+/* Forms never spill out of their column: fieldsets may shrink (browsers default them to min-content),
+   labels wrap, and toggles/checkboxes keep their size next to wrapped text. */
+.fieldset { min-width: 0; }
+.fieldset .label { white-space: normal; align-items: flex-start; }
+.fieldset .label > .toggle, .fieldset .label > .checkbox { flex-shrink: 0; }

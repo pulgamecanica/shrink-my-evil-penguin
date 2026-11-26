@@ -24,6 +24,7 @@ class BrowseTest < ApplicationSystemTestCase
 
     press("k", :enter)                # back to the top row, open it
     assert_current_path browse_path(path: "/data/movies/Big (2001)")
+    assert_text "Big (2001).mkv" # wait for the folder to render before the next key
     press(:backspace)
     assert_current_path browse_path(path: "/data/movies")
 

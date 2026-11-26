@@ -52,7 +52,7 @@
       <table class="table table-xs">
         <thead><tr><th>#</th><th>Type</th><th>Lang</th><th>Track</th><th class="text-right">Size</th><th></th><th class="text-right">After</th><th>Why</th></tr></thead>
         <tbody>
-          <% plan.tracks.each do |t| %>
+          <% plan.tracks.sort_by(&:index).each do |t| %>
             <tr class="<%= 'opacity-50' if t.action == :drop %>">
               <td><%= t.index %></td>
               <td><%= t.type %></td>

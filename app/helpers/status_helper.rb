@@ -10,7 +10,7 @@ module StatusHelper
   end
 
   def status_badge(status, text = LABELS.fetch(status))
-    tag.span(class: "badge badge-sm badge-soft #{BADGE.fetch(status, 'badge-neutral')} gap-1.5") do
+    tag.span(class: "badge badge-sm #{BADGE.key?(status) ? "badge-soft #{BADGE[status]}" : 'badge-ghost'} gap-1.5") do
       safe_join([ status_dot(status, size: "status-xs"), text ])
     end
   end

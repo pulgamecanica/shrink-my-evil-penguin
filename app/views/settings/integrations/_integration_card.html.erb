@@ -2,18 +2,20 @@
 <% status = integration.active? ? check&.status : "skipped" %>
 <div id="<%= integration.kind %>" class="card bg-base-100 shadow-sm">
   <div class="card-body gap-3">
-    <div class="flex items-start gap-3 <%= 'opacity-50 grayscale' unless integration.active? %>">
-      <%= image_tag "services/#{integration.kind}.svg", alt: "", class: "size-10 shrink-0" %>
-      <div class="flex-1">
-        <h2 class="card-title"><%= integration.name %></h2>
-        <p class="text-sm opacity-70"><%= integration.meta[:unlocks] %></p>
+    <div class="flex items-start gap-3">
+      <div class="flex flex-1 min-w-0 items-start gap-3 <%= 'opacity-50 grayscale' unless integration.active? %>">
+        <%= image_tag "services/#{integration.kind}.svg", alt: "", class: "size-10 shrink-0" %>
+        <div class="min-w-0">
+          <h2 class="card-title"><%= integration.name %></h2>
+          <p class="text-sm opacity-70"><%= integration.meta[:unlocks] %></p>
+        </div>
       </div>
       <% label = if !integration.configured? then "Not configured"
                  elsif !integration.enabled? then "Not used"
                  elsif check.nil? then "Not tested"
                  elsif check.status == "ok" then "Connected"
                  else "Error" end %>
-      <%= status_badge status, label %>
+      <span class="shrink-0"><%= status_badge status, label %></span>
     </div>
 
     <% if integration.active? && check %>
