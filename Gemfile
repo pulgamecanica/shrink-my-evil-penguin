@@ -59,4 +59,7 @@ gem "mission_control-jobs"
 
 group :test do
   gem "webmock"
+  # Browser tests for the JavaScript pages (headless Chrome)
+  gem "capybara"
+  gem "selenium-webdriver"
 end

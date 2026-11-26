@@ -1,0 +1,43 @@
+require "application_system_test_case"
+
+class BrowseTest < ApplicationSystemTestCase
+  setup do
+    now = Time.current
+    { "Big (2001)" => 50, "Small (2002)" => 5 }.each_with_index do |(title, gb), i|
+      MediaFile.create!(path: "/data/movies/#{title}/#{title}.mkv", library: "movie", size: gb * 1_000_000_000, inode: i + 1,
+                        mtime: now, scanned_at: now, duration: 7200, container: "mkv", probe: { "streams" => [] })
+    end
+    sign_in users(:member)
+  end
+
+  test "keyboard: open a library, select with space, plan with p" do
+    visit browse_path(path: "/data/movies")
+    assert_text "Big (2001)"
+    page.execute_script("localStorage.clear()")
+
+    press(:space)                     # cursor starts on the biggest row
+    assert_text "1 file selected"
+    press("j", :space)
+    assert_text "2 files selected"
+    press(:escape)
+    assert_no_text "selected ·"
+
+    press("k", :enter)                # back to the top row, open it
+    assert_current_path browse_path(path: "/data/movies/Big (2001)")
+    press(:backspace)
+    assert_current_path browse_path(path: "/data/movies")
+
+    press(:space, "p")
+    assert_text "Plan shrink"
+    assert_text "Big (2001).mkv"
+  end
+
+  test "mouse: ticking a checkbox selects, and the selection survives moving between folders" do
+    visit browse_path(path: "/data/movies")
+    page.execute_script("localStorage.clear()")
+    all("tbody input[type=checkbox]").last.click
+    assert_text "1 file selected"
+    click_on "All libraries"
+    assert_text "1 file selected"
+  end
+end

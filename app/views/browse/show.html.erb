@@ -2,9 +2,9 @@
 <% content_for :title, "Library" %>
 <div data-controller="browse" data-browse-parent-url-value="<%= parent_browse_path(@root, @path) %>" class="space-y-4 pb-24">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div>
+    <div class="min-w-0 flex-1">
       <h1 class="text-2xl font-bold">Library</h1>
-      <div class="breadcrumbs text-sm py-0">
+      <div class="breadcrumbs text-sm py-0 overflow-visible [&>ul]:flex-wrap [&>ul]:whitespace-normal">
         <ul>
           <li><%= link_to "All libraries", root_path %></li>
           <% if @path %>
@@ -53,7 +53,7 @@
                   <%= link_to browse_path(path: node.path), class: "link link-hover font-medium" do %>📁 <%= node.name %><% end %>
                   <span class="text-xs opacity-50"><%= pluralize(node.count, "file") %></span>
                 <% else %>
-                  <span class="break-all"><%= node.name %></span>
+                  <span class="break-words"><%= node.name %></span>
                   <% if node.file.probe_error %><span class="badge badge-xs badge-error badge-soft" title="<%= node.file.probe_error %>">unreadable</span><% end %>
                 <% end %>
               </td>
@@ -70,8 +70,9 @@
               <% else %>
                 <td colspan="3"></td>
               <% end %>
-              <td class="whitespace-nowrap">
-                <div class="flex items-center gap-1.5 text-xs">
+              <td>
+                <div class="flex min-w-max items-center justify-between gap-3 text-xs">
+                  <div class="flex items-center gap-1.5">
                   <% arr = node.path.start_with?(*Config.get(:show_libraries)) ? "sonarr" : "radarr" %>
                   <%= service_mark arr, node.tracked.positive?,
                         node.tracked.positive? ? "#{node.tracked}/#{node.count} tracked in #{arr.capitalize}" : "Not in #{arr.capitalize}: the untrack step will be skipped" %>
@@ -80,6 +81,7 @@
                   <% elsif node.seeding.positive? %>
                     <span title="Hardlinked, but no matching torrent found in qBittorrent">🔗</span>
                   <% end %>
+                  </div>
                   <% if node.requesters.any? %>
                     <span class="badge badge-xs badge-info badge-soft" title="Requested in Seerr"><%= icon "users", "size-3" %> <%= node.requesters.first(2).join(", ") %><%= " +#{node.requesters.size - 2}" if node.requesters.size > 2 %></span>
                   <% end %>

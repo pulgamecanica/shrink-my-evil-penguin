@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
-import { visit } from "@hotwired/turbo"
+
+const visit = (url) => window.Turbo.visit(url) // turbo-rails exposes Turbo globally
 
 // ncdu-style keyboard navigation + a selection that survives moving between folders (localStorage).
 // Each row carries data-entries = [[mediaFileId, bytes], ...] for everything beneath it.
