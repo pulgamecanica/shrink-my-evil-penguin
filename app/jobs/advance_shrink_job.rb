@@ -32,6 +32,9 @@ class AdvanceShrinkJob < ApplicationJob
   rescue Stage::Failure, Runner::Failed => e
     shrink.update!(status: "needs_attention", error: e.message)
     shrink.event!(e.message, level: "error")
+  rescue => e # a bug or anything unexpected: never leave the shrink stuck as "running"
+    shrink.update!(status: "needs_attention", error: "#{e.class}: #{e.message}")
+    shrink.event!("Unexpected error: #{e.class}: #{e.message}", level: "error")
   ensure
     shrink&.broadcast
   end

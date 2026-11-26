@@ -49,6 +49,17 @@ class ShrinkPipelineTest < ActiveJob::TestCase
     assert_not Dir.exist?(shrink.lock_dir)
   end
 
+  test "an unexpected error leaves the shrink retryable, not stuck as running" do
+    original = Stage.method(:for)
+    Stage.define_singleton_method(:for) { |_| raise NameError, "boom" }
+    perform_enqueued_jobs { @operation.start! }
+    shrink = @operation.shrinks.sole
+    assert_equal "needs_attention", shrink.status
+    assert_match "NameError: boom", shrink.error
+  ensure
+    Stage.define_singleton_method(:for, original) if original
+  end
+
   test "a file replaced since the scan ends as stale and nothing is kept" do
     File.write(@movie, "replaced by Radarr")
     perform_enqueued_jobs { @operation.start! }
