@@ -1,0 +1,45 @@
+<% stages = Shrink::STAGES.keys %>
+<% current = stages.index(shrink.stage) %>
+<li class="list-row items-center">
+  <div class="list-col-grow min-w-0 space-y-1.5">
+    <div class="flex flex-wrap items-center gap-2">
+      <%= link_to shrink.name, shrink_path(shrink), class: "link link-hover font-medium break-words min-w-0" %>
+      <%= shrink_status_badge(shrink) %>
+    </div>
+    <ul class="steps steps-horizontal w-full max-w-xl text-xs">
+      <% stages.each_with_index do |stage, i| %>
+        <% done = i < current || shrink.status.in?(%w[ready done]) %>
+        <% failed = i == current && shrink.status == "needs_attention" %>
+        <li class="step <%= 'step-error' if failed %> <%= 'step-primary' if done || (i == current && shrink.running?) %>"
+            data-content="<%= failed ? '!' : done ? '✓' : (i + 1) %>"><%= stage %></li>
+      <% end %>
+    </ul>
+    <% if shrink.status == "queued" %>
+      <p class="text-xs opacity-60">Waiting for a free <%= Shrink.lane(shrink.stage) %> slot.</p>
+    <% elsif shrink.status.in?(%w[running waiting_storage]) %>
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <progress class="progress progress-primary w-56" value="<%= (shrink.progress * 100).round %>" max="100"></progress>
+        <span class="font-mono"><%= (shrink.progress * 100).round %>%</span>
+        <% if shrink.detail %><span class="opacity-70"><%= shrink.detail %></span><% end %>
+        <% if shrink.eta_seconds %><span class="opacity-70">~<%= duration_words(shrink.eta_seconds) %> left</span><% end %>
+        <% if shrink.worker_host %><span class="opacity-50">on <%= shrink.worker_host %></span><% end %>
+      </div>
+    <% end %>
+    <% if shrink.error.present? %>
+      <p class="text-xs <%= shrink.status == 'needs_attention' ? 'text-error' : 'opacity-70' %> break-words"><%= shrink.error %></p>
+    <% end %>
+  </div>
+  <div class="flex flex-col items-end gap-1 text-xs whitespace-nowrap">
+    <span class="font-mono"><%= number_to_human_size(shrink.snapshot["size"] || shrink.media_file.size, precision: 3) %>
+      → <%= "~" unless shrink.output_bytes %><%= number_to_human_size(shrink.output_bytes || shrink.estimate_bytes, precision: 3) %></span>
+    <div class="flex gap-1">
+      <% if shrink.status == "needs_attention" %>
+        <%= button_to "Retry", retry_shrink_path(shrink), class: "btn btn-xs btn-primary" %>
+      <% end %>
+      <% if shrink.status.in?(Shrink::ACTIVE) %>
+        <%= button_to "Cancel", cancel_shrink_path(shrink), class: "btn btn-xs btn-ghost",
+              data: { turbo_confirm: "Cancel #{shrink.name}? Scratch and the result are deleted; the library is untouched." } %>
+      <% end %>
+    </div>
+  </div>
+</li>

@@ -5,6 +5,9 @@ default: &default
   scan_library:
     class: ScanLibraryJob
     schedule: every hour
+  sweep_shrinks:
+    class: SweepShrinksJob
+    schedule: every 5 minutes
 
 development:
   <<: *default

@@ -54,6 +54,9 @@
                   <span class="text-xs opacity-50"><%= pluralize(node.count, "file") %></span>
                 <% else %>
                   <span class="break-words"><%= node.name %></span>
+                  <% if (active = @shrinks[node.file.id]) %>
+                    <%= link_to ShrinksHelper::STATUS.fetch(active.last).first, shrink_path(active.first), class: "badge badge-xs badge-info badge-soft" %>
+                  <% end %>
                   <% if node.file.probe_error %><span class="badge badge-xs badge-error badge-soft" title="<%= node.file.probe_error %>">unreadable</span><% end %>
                 <% end %>
               </td>

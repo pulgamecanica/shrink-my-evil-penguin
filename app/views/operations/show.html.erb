@@ -67,7 +67,13 @@
         </span>
         <div class="flex gap-2">
           <%= link_to "Back to library", root_path, class: "btn btn-ghost btn-sm" %>
-          <button class="btn btn-primary btn-sm" disabled title="The shrink pipeline arrives in the next build step">Start shrinking</button>
+          <% if @operation.draft? %>
+            <%= button_to "Start shrinking", start_operation_path(@operation), class: "btn btn-primary btn-sm",
+                  disabled: @plans.none?(&:worth_it?),
+                  data: { turbo_confirm: "Start #{pluralize(@plans.count(&:worth_it?), 'shrink')}? Nothing in the library changes until a result is verified and you swap it in." } %>
+          <% else %>
+            <%= link_to "Started · see progress", shrinks_path, class: "btn btn-primary btn-sm" %>
+          <% end %>
         </div>
       </div>
     </div>

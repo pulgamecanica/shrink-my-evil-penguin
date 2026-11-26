@@ -12,7 +12,15 @@ Rails.application.routes.draw do
     post :rescan
   end
 
-  resources :operations, only: %i[create show update]
+  resources :operations, only: %i[create show update] do
+    post :start, on: :member
+  end
+  resources :shrinks, only: %i[index show] do
+    member do
+      post :cancel
+      post :retry
+    end
+  end
   resources :presets, except: :show
 
   namespace :settings do

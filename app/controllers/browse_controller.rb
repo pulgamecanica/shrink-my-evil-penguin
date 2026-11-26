@@ -8,6 +8,7 @@ class BrowseController < ApplicationController
     @scan = Setting[:scan] || {}
     @match = Setting[:match] || {}
     @preset = Preset.default_preset
+    @shrinks = Shrink.active.pluck(:media_file_id, :id, :status).to_h { [ _1, [ _2, _3 ] ] }
   end
 
   def rescan

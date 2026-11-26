@@ -286,8 +286,10 @@ Active Job, `solid_queue_jobs`, `bin/jobs` and Mission Control and confuse every
 
 ### Stages
 ```
-preflight → fetch → encode → verify → return → [ point of no return ] → recheck → untrack → swap → release → refresh → audit
+preflight → fetch → encode → verify → return → [ ready ] → recheck → untrack → swap → release → refresh → audit
 ```
+Built so far (step 4): up to `return`; the shrink then waits as `ready` with its result in the tmp dir and the
+file locked (`/data/.smep/locks/<inode>`, an atomic `mkdir` that both machines see). Steps after `ready` are step 5.
 
 | Stage | Lane | Does | Repeatable because |
 |---|---|---|---|

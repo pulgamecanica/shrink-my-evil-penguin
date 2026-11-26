@@ -1,5 +1,5 @@
 class OperationsController < ApplicationController
-  before_action :set_operation, only: %i[show update]
+  before_action :set_operation, only: %i[show update start]
 
   def create
     ids = MediaFile.where(id: Array(params[:media_file_ids]).flat_map { _1.to_s.split(",") }).pluck(:id)
@@ -30,6 +30,15 @@ class OperationsController < ApplicationController
     end
     @operation.save!
     redirect_to @operation
+  end
+
+  def start
+    return redirect_to(shrinks_path, alert: "This operation was already started.") unless @operation.draft?
+
+    started, busy = @operation.start!
+    notice = "#{started} #{'shrink'.pluralize(started)} queued."
+    notice += " #{busy} already in progress, skipped." if busy.positive?
+    redirect_to shrinks_path, notice:
   end
 
   private

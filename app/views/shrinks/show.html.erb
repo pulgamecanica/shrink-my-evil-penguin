@@ -1,0 +1,31 @@
+<%= turbo_stream_from :shrinks %>
+<%= render "shared/page_header", title: @shrink.name, subtitle: @shrink.source_path do %>
+  <%= link_to "All shrinks", shrinks_path, class: "btn btn-ghost btn-sm" %>
+<% end %>
+
+<section class="card bg-base-100 shadow-sm"><ul class="list"><%= render @shrink %></ul></section>
+
+<div class="grid gap-4 lg:grid-cols-2">
+  <section class="card bg-base-100 shadow-sm">
+    <div class="card-body p-4">
+      <h2 class="card-title text-base">Timeline</h2>
+      <ul class="list">
+        <% @shrink.events.each do |event| %>
+          <li class="list-row py-2 items-start">
+            <div class="pt-1"><%= status_dot({ "warn" => "warn", "error" => "fail" }.fetch(event.level, "ok"), size: "status-sm") %></div>
+            <div class="list-col-grow min-w-0 text-sm break-words">
+              <div class="text-xs opacity-50"><%= l(event.created_at, format: :short) %> · <%= event.stage %></div>
+              <%= event.message %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+  <section class="card bg-base-100 shadow-sm min-w-0">
+    <div class="card-body p-4">
+      <h2 class="card-title text-base">Log</h2>
+      <pre class="text-xs bg-base-200 rounded p-3 overflow-auto max-h-[32rem] whitespace-pre-wrap break-all"><%= @shrink.log_tail.presence || "No output yet." %></pre>
+    </div>
+  </section>
+</div>

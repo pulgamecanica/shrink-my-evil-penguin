@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_27_010000) do
   create_table "health_checks", force: :cascade do |t|
     t.string "key", null: false
     t.string "status", null: false
@@ -104,6 +104,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_000000) do
     t.index ["key"], name: "index_settings_on_key", unique: true
   end
 
+  create_table "shrink_events", force: :cascade do |t|
+    t.integer "shrink_id", null: false
+    t.string "stage"
+    t.string "level", default: "info", null: false
+    t.string "message", null: false
+    t.datetime "created_at", null: false
+    t.index ["shrink_id"], name: "index_shrink_events_on_shrink_id"
+  end
+
+  create_table "shrinks", force: :cascade do |t|
+    t.integer "operation_id", null: false
+    t.integer "media_file_id", null: false
+    t.json "tracks", default: [], null: false
+    t.bigint "estimate_bytes"
+    t.string "stage", default: "preflight", null: false
+    t.string "status", default: "queued", null: false
+    t.float "progress", default: 0.0, null: false
+    t.integer "eta_seconds"
+    t.string "detail"
+    t.text "error"
+    t.string "worker_host"
+    t.json "snapshot", default: {}, null: false
+    t.bigint "output_bytes"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["media_file_id"], name: "index_shrinks_on_media_file_id"
+    t.index ["media_file_id"], name: "index_shrinks_one_active_per_file", unique: true, where: "status IN ('queued', 'running', 'waiting_storage', 'needs_attention', 'ready')"
+    t.index ["operation_id"], name: "index_shrinks_on_operation_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email_address", null: false
     t.string "password_digest", null: false
@@ -116,4 +148,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_000000) do
   add_foreign_key "operations", "presets", on_delete: :nullify
   add_foreign_key "operations", "users"
   add_foreign_key "sessions", "users"
+  add_foreign_key "shrink_events", "shrinks", on_delete: :cascade
+  add_foreign_key "shrinks", "media_files"
+  add_foreign_key "shrinks", "operations"
 end

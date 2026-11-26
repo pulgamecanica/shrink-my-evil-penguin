@@ -12,6 +12,12 @@
           <%= icon "activity" %> Health <%= status_dot HealthCheck.overall, size: "status-sm" %>
         <% end %>
       </li>
+      <li>
+        <%= link_to shrinks_path, class: ("menu-active" if request.path.start_with?(shrinks_path)) do %>
+          <%= icon "refresh-cw" %> Shrinks
+          <% if (running = Shrink.where(status: %w[running queued waiting_storage]).count).positive? %><span class="badge badge-xs badge-primary"><%= running %></span><% end %>
+        <% end %>
+      </li>
       <li><%= nav_link "Presets", presets_path, "sliders-horizontal" %></li>
       <% if Current.user.admin? %>
         <li><%= nav_link "Settings", "/settings", "settings" %></li>

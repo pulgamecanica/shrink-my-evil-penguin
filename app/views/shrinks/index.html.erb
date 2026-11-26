@@ -1,0 +1,23 @@
+<%= turbo_stream_from :shrinks %>
+<%= render "shared/page_header", title: "Shrinks",
+      subtitle: "Copy to scratch → encode → verify → copy back. Nothing in the library changes during these stages." do %><% end %>
+
+<% if [ @working, @attention, @ready, @finished ].all?(&:empty?) %>
+  <div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center">
+    <%= icon "film", "size-10 opacity-40" %>
+    <p>Nothing yet. Pick files in the <%= link_to "Library", root_path, class: "link" %> and plan a shrink.</p>
+  </div></div>
+<% end %>
+
+<% { "Needs attention" => @attention, "Working" => @working, "Ready to swap" => @ready, "Finished" => @finished }.each do |title, shrinks| %>
+  <% next if shrinks.empty? %>
+  <section class="card bg-base-100 shadow-sm">
+    <div class="card-body p-4">
+      <h2 class="card-title text-base"><%= title %> <span class="badge badge-sm badge-ghost"><%= shrinks.size %></span></h2>
+      <% if title == "Ready to swap" %>
+        <p class="text-sm opacity-70">Verified results waiting on the media disk. Swapping them in (and untracking, deleting the torrent) is the next build step.</p>
+      <% end %>
+      <ul class="list"><%= render partial: "shrinks/shrink", collection: shrinks %></ul>
+    </div>
+  </section>
+<% end %>
