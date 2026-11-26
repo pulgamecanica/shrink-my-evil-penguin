@@ -12,6 +12,7 @@ Rails.application.routes.draw do
     post :rescan
   end
 
+  resources :operations, only: %i[create show update]
   resources :presets, except: :show
 
   namespace :settings do

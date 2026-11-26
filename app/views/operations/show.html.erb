@@ -1,0 +1,75 @@
+<%= turbo_stream_from @operation %>
+<% content_for :title, "Plan shrink" %>
+<% total_in = @plans.sum(&:in_bytes) %>
+<% total_out = @plans.sum { _1.worth_it? ? _1.out_bytes : _1.in_bytes } %>
+<% settings = @operation.resolved %>
+
+<div class="space-y-4 pb-24">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">Plan shrink</h1>
+      <p class="text-sm opacity-70">Read-only preview: nothing changes until you start it. Sizes after are estimates.</p>
+    </div>
+    <div class="stats stats-horizontal bg-base-100 shadow-sm">
+      <div class="stat py-2"><div class="stat-title">Files</div><div class="stat-value text-xl"><%= @plans.size %></div></div>
+      <div class="stat py-2"><div class="stat-title">Now</div><div class="stat-value text-xl"><%= gb(total_in) %></div></div>
+      <div class="stat py-2"><div class="stat-title">After (est.)</div><div class="stat-value text-xl"><%= gb(total_out) %></div></div>
+      <div class="stat py-2"><div class="stat-title">Freed</div><div class="stat-value text-xl text-success"><%= gb(total_in - total_out) %></div></div>
+    </div>
+  </div>
+
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <%= form_with model: @operation, data: { controller: "autosubmit" }, class: "flex items-center gap-2" do |f| %>
+          <span class="font-medium">Preset</span>
+          <%= f.select :preset_id, Preset.ordered.map { [ _1.name, _1.id ] }, {}, class: "select select-sm", disabled: !@operation.draft?,
+                data: { action: "change->autosubmit#submit" } %>
+        <% end %>
+        <span class="text-sm opacity-70"><%= Profile[settings.profile][:name] %> · keeps <%= settings.keep_langs.join(", ") %><%= " + original" if settings.keep_original_lang %></span>
+        <% if (changed = @operation.overridden_fields).any? %>
+          <span class="badge badge-sm badge-warning badge-soft">changed for this run: <%= changed.map { _1.to_s.humanize(capitalize: false) }.join(", ") %></span>
+          <%= button_to "Reset", operation_path(@operation), method: :patch, params: { reset: 1, "operation[preset_id]" => @operation.preset_id }, class: "btn btn-ghost btn-xs" %>
+        <% end %>
+      </div>
+      <details class="collapse collapse-arrow bg-base-200">
+        <summary class="collapse-title text-sm font-medium">Adjust settings for this run</summary>
+        <div class="collapse-content">
+          <%= form_with model: settings, scope: :settings, url: operation_path(@operation), method: :patch do |f| %>
+            <div class="grid gap-x-8 md:grid-cols-3"><%= render "presets/fields", f: %></div>
+            <div class="flex justify-end"><%= f.submit "Apply to this run", class: "btn btn-primary btn-sm", disabled: !@operation.draft? %></div>
+          <% end %>
+        </div>
+      </details>
+      <div class="text-sm">
+        <% if @operation.match_result.blank? %>
+          <span class="loading loading-spinner loading-xs"></span> Re-checking Radarr, Sonarr, qBittorrent and Seerr for these files…
+        <% else %>
+          <span class="opacity-70">Links re-checked <%= time_ago_in_words(Time.iso8601(@operation.match_result["finished"])) %> ago.</span>
+          <% @operation.match_result.except("finished").reject { _2.in?(%w[ok skipped]) }.each do |kind, error| %>
+            <span class="badge badge-sm badge-warning badge-soft" title="<%= error %>"><%= Integration::KINDS.dig(kind, :name) %> unreachable</span>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <% @plans.each do |plan| %>
+    <%= render "operations/plan", plan:, open: @plans.size <= 3, siblings: @siblings[plan.file.torrent_hash] %>
+  <% end %>
+
+  <div class="fixed inset-x-0 bottom-0 z-40 p-3 pointer-events-none">
+    <div class="mx-auto max-w-6xl card bg-base-100 shadow-xl border border-base-300 pointer-events-auto">
+      <div class="card-body py-3 flex-row items-center justify-between gap-3">
+        <span><strong><%= pluralize(@plans.count(&:worth_it?), "file") %></strong> will be shrunk ·
+          frees about <strong><%= gb(total_in - total_out) %></strong>
+          <% if (skipped = @plans.reject(&:worth_it?)).any? %><span class="opacity-70">· <%= skipped.size %> below the minimum gain stay as they are</span><% end %>
+        </span>
+        <div class="flex gap-2">
+          <%= link_to "Back to library", root_path, class: "btn btn-ghost btn-sm" %>
+          <button class="btn btn-primary btn-sm" disabled title="The shrink pipeline arrives in the next build step">Start shrinking</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

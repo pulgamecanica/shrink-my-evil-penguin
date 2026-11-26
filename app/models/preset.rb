@@ -7,6 +7,7 @@ class Preset < ApplicationRecord
     keep_forced_subs: [ :boolean, true ],
     keep_image_subs: [ :boolean, false ],
     drop_commentary: [ :boolean, true ],
+    one_audio_per_lang: [ :boolean, true ],
     profile: [ :string, "hevc" ],
     crf: [ :integer, nil ],             # nil = profile default
     encoder_preset: [ :string, nil ],   # nil = profile default

@@ -1,0 +1,76 @@
+<% file = plan.file %>
+<details class="collapse collapse-arrow bg-base-100 shadow-sm" <%= "open" if open %>>
+  <summary class="collapse-title">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pr-6">
+      <span class="font-medium break-all"><%= file.name %></span>
+      <span class="font-mono text-sm opacity-70"><%= gb(plan.in_bytes) %> → ~<%= gb(plan.out_bytes) %></span>
+      <%= gain_badge(plan) %>
+    </div>
+  </summary>
+  <div class="collapse-content space-y-3 text-sm">
+    <%# What happens around the file once it's shrunk %>
+    <ul class="flex flex-wrap gap-x-5 gap-y-1">
+      <% arr = file.library == "movie" ? "radarr" : "sonarr" %>
+      <li class="flex items-center gap-1.5">
+        <%= service_mark arr, file.arr_id, "" %>
+        <% if file.arr_id %>
+          <%= file.library == "movie" ? "Removed from Radarr (files kept, import exclusion added)" : "#{pluralize(file.episode_ids.size, 'episode')} unmonitored in Sonarr" %>
+        <% else %>
+          <span class="text-warning">Not found in <%= arr.capitalize %>: that step is skipped</span>
+        <% end %>
+      </li>
+      <li class="flex items-center gap-1.5">
+        <%= service_mark "qbittorrent", file.torrent_hash, "" %>
+        <% if file.torrent_hash %>
+          Torrent <em class="break-all"><%= file.torrent_name %></em> deleted with its files
+        <% elsif file.seeding? %>
+          <span class="text-warning">Hardlinked but no torrent found: space comes back only once the other copy is gone</span>
+        <% else %>
+          No torrent (space is freed directly)
+        <% end %>
+      </li>
+      <% if file.requested_by %>
+        <li class="flex items-center gap-1.5"><%= service_mark "seerr", true, "" %> Requested by <strong><%= file.requested_by %></strong> (request kept)</li>
+      <% end %>
+      <li class="opacity-70">Original language: <%= file.original_lang || "unknown" %></li>
+    </ul>
+
+    <% if siblings.present? %>
+      <div role="alert" class="alert alert-warning alert-soft py-2">
+        Season pack: deleting this torrent also stops seeding <%= pluralize(siblings.size, "other episode") %>
+        (<%= siblings.first(3).map(&:name).join(", ") %><%= "…" if siblings.size > 3 %>). Their library copies stay.
+      </div>
+    <% end %>
+    <% if file.probe_error %>
+      <div role="alert" class="alert alert-error alert-soft py-2">Couldn't read this file: <%= file.probe_error %></div>
+    <% end %>
+    <% plan.notes.each do |note| %>
+      <div role="alert" class="alert alert-info alert-soft py-2"><%= note %></div>
+    <% end %>
+
+    <div class="overflow-x-auto">
+      <table class="table table-xs">
+        <thead><tr><th>#</th><th>Type</th><th>Lang</th><th>Track</th><th class="text-right">Size</th><th></th><th class="text-right">After</th><th>Why</th></tr></thead>
+        <tbody>
+          <% plan.tracks.each do |t| %>
+            <tr class="<%= 'opacity-50' if t.action == :drop %>">
+              <td><%= t.index %></td>
+              <td><%= t.type %></td>
+              <td class="<%= 'font-bold' if t.lang == file.original_lang %>"><%= t.lang %></td>
+              <td>
+                <%= t.codec %><%= " → #{t.out_codec}" if t.action == :encode %>
+                <%= "· #{t.channels}ch" if t.channels %>
+                <span class="opacity-60"><%= t.title %></span>
+                <% if t.forced %><span class="badge badge-xs badge-ghost">forced</span><% end %>
+              </td>
+              <td class="text-right font-mono"><%= gb(t.bytes) %></td>
+              <td><%= track_action_badge(t) %></td>
+              <td class="text-right font-mono"><%= gb(t.out_bytes) if t.action != :drop %></td>
+              <td class="opacity-70"><%= t.reason %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>

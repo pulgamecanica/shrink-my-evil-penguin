@@ -1,0 +1,35 @@
+<%# Track, video and audio fields shared by the preset form and per-run overrides. Needs `f` for a Preset. %>
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend text-base">Tracks</legend>
+        <legend class="fieldset-legend">Keep languages</legend>
+        <%= f.text_field :keep_langs, value: f.object.keep_langs.join(", "), class: "input w-full", placeholder: "eng, spa" %>
+        <p class="label whitespace-normal">ISO 639-2 codes (eng, spa, fra, deu, jpn…). Audio and subtitles in other languages are removed.</p>
+        <label class="label"><%= f.check_box :keep_original_lang, class: "toggle toggle-sm" %> Also keep the original language (from Radarr/Sonarr)</label>
+        <label class="label"><%= f.check_box :keep_forced_subs, class: "toggle toggle-sm" %> Keep forced subtitles</label>
+        <label class="label"><%= f.check_box :keep_image_subs, class: "toggle toggle-sm" %> Keep image subtitles (PGS/VobSub; often force transcoding)</label>
+        <label class="label"><%= f.check_box :drop_commentary, class: "toggle toggle-sm" %> Drop commentary tracks</label>
+        <label class="label"><%= f.check_box :one_audio_per_lang, class: "toggle toggle-sm" %> One audio track per language (the best one)</label>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend text-base">Video</legend>
+        <legend class="fieldset-legend">Profile</legend>
+        <%= f.select :profile, Profile.options, {}, class: "select w-full" %>
+        <ul class="label flex-col items-start whitespace-normal">
+          <% Profile::ALL.each_value do |p| %><li><strong><%= p[:name] %>:</strong> <%= p[:note] %></li><% end %>
+        </ul>
+        <legend class="fieldset-legend">Quality (CRF)</legend>
+        <%= f.number_field :crf, min: 0, max: 63, class: "input w-full", placeholder: "profile default (HEVC 21, AV1 30)" %>
+        <p class="label">Lower = better quality and bigger files.</p>
+        <legend class="fieldset-legend">Encoder preset</legend>
+        <%= f.text_field :encoder_preset, class: "input w-full", placeholder: "profile default (HEVC slow, AV1 4)" %>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend text-base">Audio (Opus)</legend>
+        <% { opus_stereo_kbps: "Stereo", opus_51_kbps: "5.1", opus_71_kbps: "7.1" }.each do |field, label| %>
+          <legend class="fieldset-legend"><%= label %> (kbps)</legend>
+          <%= f.number_field field, min: 32, max: 768, class: "input w-full" %>
+        <% end %>
+        <p class="label whitespace-normal">Lossy audio already at or below these bitrates is copied as-is.</p>
+      </fieldset>

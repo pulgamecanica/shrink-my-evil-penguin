@@ -6,7 +6,7 @@ import { visit } from "@hotwired/turbo"
 const KEY = "smep:selection"
 
 export default class extends Controller {
-  static targets = ["row", "tray", "count", "total"]
+  static targets = ["row", "tray", "count", "total", "ids"]
   static values = { parentUrl: String }
 
   connect() {
@@ -33,7 +33,8 @@ export default class extends Controller {
       Enter: () => row?.dataset.href && visit(row.dataset.href),
       ArrowRight: () => row?.dataset.href && visit(row.dataset.href), l: () => row?.dataset.href && visit(row.dataset.href),
       Backspace: () => visit(this.parentUrlValue), ArrowLeft: () => visit(this.parentUrlValue), h: () => visit(this.parentUrlValue),
-      Escape: () => this.clear()
+      Escape: () => this.clear(),
+      p: () => Object.keys(this.selection).length && this.idsTarget.form.requestSubmit()
     }
     if (!actions[event.key]) return
     event.preventDefault()
@@ -58,6 +59,10 @@ export default class extends Controller {
     const all = entries.every(([id]) => id in selection)
     entries.forEach(([id, size]) => (all ? delete selection[id] : (selection[id] = size)))
     this.selection = selection
+  }
+
+  fillSelection() {
+    this.idsTarget.value = Object.keys(this.selection).join(",")
   }
 
   clear() {

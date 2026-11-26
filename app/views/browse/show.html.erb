@@ -93,7 +93,7 @@
     <p class="text-xs opacity-60">
       <kbd class="kbd kbd-xs">↑</kbd><kbd class="kbd kbd-xs">↓</kbd> or <kbd class="kbd kbd-xs">j</kbd><kbd class="kbd kbd-xs">k</kbd> move ·
       <kbd class="kbd kbd-xs">space</kbd> select · <kbd class="kbd kbd-xs">enter</kbd> open ·
-      <kbd class="kbd kbd-xs">backspace</kbd> up · <kbd class="kbd kbd-xs">esc</kbd> clear selection.
+      <kbd class="kbd kbd-xs">backspace</kbd> up · <kbd class="kbd kbd-xs">esc</kbd> clear selection · <kbd class="kbd kbd-xs">p</kbd> plan.
       Audio: green kept, amber removed by your default preset, <strong>bold</strong> = original language.
       Logos: Radarr/Sonarr tracks it, qBittorrent torrent found (faded = no match; that step will be skipped).
     </p>
@@ -105,7 +105,10 @@
         <span><strong data-browse-target="count"></strong> selected · <span class="font-mono" data-browse-target="total"></span></span>
         <div class="flex gap-2">
           <button class="btn btn-ghost btn-sm" data-action="browse#clear">Clear</button>
-          <button class="btn btn-primary btn-sm" disabled title="The preflight report comes in the next build step">Plan shrink →</button>
+          <%= form_with url: operations_path, data: { action: "submit->browse#fillSelection" } do %>
+            <%= hidden_field_tag :media_file_ids, "", data: { browse_target: "ids" } %>
+            <button class="btn btn-primary btn-sm">Plan shrink →</button>
+          <% end %>
         </div>
       </div>
     </div>

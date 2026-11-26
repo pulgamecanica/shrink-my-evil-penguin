@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_233000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_27_000000) do
   create_table "health_checks", force: :cascade do |t|
     t.string "key", null: false
     t.string "status", null: false
@@ -65,6 +65,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_233000) do
     t.index ["path"], name: "index_media_files_on_path", unique: true
   end
 
+  create_table "operations", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "preset_id"
+    t.json "settings", default: {}, null: false
+    t.json "media_file_ids", default: [], null: false
+    t.string "status", default: "draft", null: false
+    t.json "match_result", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["preset_id"], name: "index_operations_on_preset_id"
+    t.index ["user_id"], name: "index_operations_on_user_id"
+  end
+
   create_table "presets", force: :cascade do |t|
     t.string "name", null: false
     t.boolean "default", default: false, null: false
@@ -100,5 +113,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_233000) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  add_foreign_key "operations", "presets", on_delete: :nullify
+  add_foreign_key "operations", "users"
   add_foreign_key "sessions", "users"
 end
