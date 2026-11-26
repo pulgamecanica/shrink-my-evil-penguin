@@ -19,7 +19,9 @@ Rails.application.routes.draw do
     member do
       post :cancel
       post :retry
+      post :swap
     end
+    post :swap_all, on: :collection
   end
   resources :presets, except: :show
 

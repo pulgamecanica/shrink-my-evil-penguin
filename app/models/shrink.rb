@@ -1,14 +1,14 @@
 # One file going through the pipeline (SPEC §8). Stages run in order, each on its lane;
 # state lives here so any stage can be re-run after a crash.
 class Shrink < ApplicationRecord
-  # Build step 4 ends at "ready": the result waits on the media disk; untrack/swap/release come next.
+  # Phase 1 never touches the library; the shrink then waits as "ready" (unless auto-swap is on).
+  # Phase 2 is the point of no return: untrack, swap the file in place, delete the torrent.
   STAGES = {
-    "preflight" => :default,
-    "fetch" => :io,
-    "encode" => :cpu,
-    "verify" => :cpu,
-    "return" => :io
+    "preflight" => :default, "fetch" => :io, "encode" => :cpu, "verify" => :cpu, "return" => :io,
+    "recheck" => :default, "untrack" => :default, "swap" => :default, "release" => :default, "refresh" => :default, "audit" => :default
   }.freeze
+  PREPARE = %w[preflight fetch encode verify return].freeze
+  APPLY = %w[recheck untrack swap release refresh audit].freeze
   ACTIVE = %w[queued running waiting_storage needs_attention ready].freeze
   RUNNABLE = %w[queued waiting_storage].freeze
   FINISHED = %w[done no_gain stale cancelled].freeze
@@ -36,6 +36,20 @@ class Shrink < ApplicationRecord
   def log_path = Rails.root.join("storage/logs/shrinks/#{id}.log")
 
   def cancelled? = reload.status == "cancelled"
+
+  # Once untrack has run, cancelling would leave things half done; from then on only Retry.
+  def cancellable? = status.in?(ACTIVE) && STAGES.keys.index(stage) <= STAGES.keys.index("recheck")
+  def applying? = APPLY.include?(stage) && status != "ready"
+  def phase_stages = applying? ? APPLY : PREPARE
+  def movie? = media_file.library == "movie"
+
+  # Starts phase 2 for a shrink waiting as ready.
+  def swap!
+    return false unless status == "ready"
+    update!(stage: "recheck", status: "queued", progress: 0)
+    AdvanceShrinkJob.set(queue: Shrink.lane("recheck")).perform_later(self, "recheck")
+    true
+  end
   def running? = status == "running"
 
   def event!(message, level: "info")

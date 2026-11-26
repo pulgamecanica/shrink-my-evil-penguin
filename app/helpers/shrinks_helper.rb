@@ -8,8 +8,13 @@ module ShrinksHelper
 
   def shrink_status_badge(shrink)
     label, css = STATUS.fetch(shrink.status)
+    label, css = [ "sound ✓", "badge-success" ] if shrink.status == "done" && shrink.error.blank?
+    label, css = [ "done, see audit", "badge-warning" ] if shrink.status == "done" && shrink.error.present?
     tag.span(label, class: "badge badge-sm badge-soft #{css} whitespace-nowrap")
   end
+
+  SWAP_CONFIRM = "This is the point of no return: the movie is removed from Radarr (or its episodes unmonitored in Sonarr), " \
+                 "the library file is replaced by the verified result, and the torrent is deleted with its files."
 
   def duration_words(seconds)
     return "" unless seconds

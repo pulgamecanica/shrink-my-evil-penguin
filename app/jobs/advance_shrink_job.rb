@@ -3,6 +3,14 @@
 class AdvanceShrinkJob < ApplicationJob
   discard_on ActiveJob::DeserializationError
 
+  # Network blips while talking to Radarr/Sonarr/qBittorrent/Jellyfin: try again with backoff, then needs attention.
+  retry_on ApiClient::Error, wait: :polynomially_longer, attempts: 5 do |job, error|
+    shrink = job.arguments.first
+    shrink.update!(status: "needs_attention", error: error.message)
+    shrink.event!(error.message, level: "error")
+    shrink.broadcast
+  end
+
   def perform(shrink, stage)
     return unless shrink.stage == stage && shrink.status.in?(Shrink::RUNNABLE)
 
@@ -32,12 +40,14 @@ class AdvanceShrinkJob < ApplicationJob
     def advance(shrink)
       stages = Shrink::STAGES.keys
       next_stage = stages[stages.index(shrink.stage) + 1]
-      if next_stage
+      if shrink.stage == "return" && !Config.get(:auto_swap)
+        shrink.update!(status: "ready", progress: 1, eta_seconds: nil, detail: nil)
+        shrink.event!("Ready: the verified result waits on the media disk until you swap it in.")
+      elsif next_stage
         shrink.update!(stage: next_stage, status: "queued", progress: 0, eta_seconds: nil, detail: nil)
         self.class.set(queue: Shrink.lane(next_stage)).perform_later(shrink, next_stage)
       else
-        shrink.update!(status: "ready", progress: 1, eta_seconds: nil, detail: nil)
-        shrink.event!("Ready: the shrunk file waits on the media disk for the swap.")
+        shrink.update!(status: "done", progress: 1, finished_at: Time.current)
       end
     end
 

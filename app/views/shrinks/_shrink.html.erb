@@ -1,5 +1,5 @@
-<% stages = Shrink::STAGES.keys %>
-<% current = stages.index(shrink.stage) %>
+<% stages = shrink.phase_stages %>
+<% current = stages.index(shrink.stage) || stages.size %>
 <li class="list-row items-center">
   <div class="list-col-grow min-w-0 space-y-1.5">
     <div class="flex flex-wrap items-center gap-2">
@@ -8,7 +8,7 @@
     </div>
     <ul class="steps steps-horizontal w-full max-w-xl text-xs">
       <% stages.each_with_index do |stage, i| %>
-        <% done = i < current || shrink.status.in?(%w[ready done]) %>
+        <% done = i < current || shrink.status.in?(%w[ready done]) || (shrink.status == "ready" && !shrink.applying?) %>
         <% failed = i == current && shrink.status == "needs_attention" %>
         <li class="step <%= 'step-error' if failed %> <%= 'step-primary' if done || (i == current && shrink.running?) %>"
             data-content="<%= failed ? '!' : done ? '✓' : (i + 1) %>"><%= stage %></li>
@@ -16,6 +16,8 @@
     </ul>
     <% if shrink.status == "queued" %>
       <p class="text-xs opacity-60">Waiting for a free <%= Shrink.lane(shrink.stage) %> slot.</p>
+    <% elsif shrink.running? && shrink.applying? %>
+      <p class="text-xs opacity-70"><span class="loading loading-dots loading-xs"></span> Applying: <%= shrink.stage %>… <span class="opacity-60">on <%= shrink.worker_host %></span></p>
     <% elsif shrink.status.in?(%w[running waiting_storage]) %>
       <div class="flex flex-wrap items-center gap-3 text-xs">
         <progress class="progress progress-primary w-56" value="<%= (shrink.progress * 100).round %>" max="100"></progress>
@@ -36,7 +38,11 @@
       <% if shrink.status == "needs_attention" %>
         <%= button_to "Retry", retry_shrink_path(shrink), class: "btn btn-xs btn-primary" %>
       <% end %>
-      <% if shrink.status.in?(Shrink::ACTIVE) %>
+      <% if shrink.status == "ready" %>
+        <%= button_to "Swap in", swap_shrink_path(shrink), class: "btn btn-xs btn-primary",
+              data: { turbo_confirm: "Swap in #{shrink.name}? #{ShrinksHelper::SWAP_CONFIRM}" } %>
+      <% end %>
+      <% if shrink.cancellable? %>
         <%= button_to "Cancel", cancel_shrink_path(shrink), class: "btn btn-xs btn-ghost",
               data: { turbo_confirm: "Cancel #{shrink.name}? Scratch and the result are deleted; the library is untouched." } %>
       <% end %>

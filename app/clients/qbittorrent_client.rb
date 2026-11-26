@@ -3,6 +3,10 @@
 class QbittorrentClient < ApiClient
   def test! = get("/api/v2/app/version", session_headers).body.strip
   def torrents = get_json("/api/v2/torrents/info", session_headers)
+  def torrent(hash) = get_json("/api/v2/torrents/info?hashes=#{hash}", session_headers).first
+
+  # Removes the torrent and its downloaded files (the library copy is a separate inode by now).
+  def delete_with_files(hash) = post_form("/api/v2/torrents/delete", { hashes: hash, deleteFiles: "true" }, session_headers)
 
   private
     def session_headers

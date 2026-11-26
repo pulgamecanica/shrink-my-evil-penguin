@@ -1,6 +1,6 @@
 <%= turbo_stream_from :shrinks %>
 <%= render "shared/page_header", title: "Shrinks",
-      subtitle: "Copy to scratch → encode → verify → copy back. Nothing in the library changes during these stages." do %><% end %>
+      subtitle: "Prepare (copy → encode → verify → copy back) never touches the library. Swap in applies it." do %><% end %>
 
 <% if [ @working, @attention, @ready, @finished ].all?(&:empty?) %>
   <div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center">
@@ -13,9 +13,16 @@
   <% next if shrinks.empty? %>
   <section class="card bg-base-100 shadow-sm">
     <div class="card-body p-4">
-      <h2 class="card-title text-base"><%= title %> <span class="badge badge-sm badge-ghost"><%= shrinks.size %></span></h2>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title text-base"><%= title %> <span class="badge badge-sm badge-ghost"><%= shrinks.size %></span></h2>
+        <% if title == "Ready to swap" && shrinks.size > 1 %>
+          <%= button_to "Swap all #{shrinks.size}", swap_all_shrinks_path, class: "btn btn-sm btn-primary",
+                data: { turbo_confirm: "Swap in all #{shrinks.size} files? #{ShrinksHelper::SWAP_CONFIRM}" } %>
+        <% end %>
+      </div>
       <% if title == "Ready to swap" %>
-        <p class="text-sm opacity-70">Verified results waiting on the media disk. Swapping them in (and untracking, deleting the torrent) is the next build step.</p>
+        <p class="text-sm opacity-70">Verified results waiting on the media disk. <strong>Swap in</strong> untracks the title, replaces the library file
+          (same path, so Jellyfin keeps watch history) and deletes the torrent with its files. Turn on auto-swap in Settings to skip this step.</p>
       <% end %>
       <ul class="list"><%= render partial: "shrinks/shrink", collection: shrinks %></ul>
     </div>

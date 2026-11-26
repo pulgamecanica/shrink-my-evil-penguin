@@ -13,7 +13,10 @@
             <% elsif source == :default %><span class="badge badge-xs badge-ghost">default</span>
             <% end %>
           </legend>
-          <% if Config::DEFAULTS[key].is_a?(Integer) %>
+          <% if Config::DEFAULTS[key].in?([ true, false ]) %>
+            <%= f.hidden_field key, value: "0", id: nil, disabled: Config.locked?(key) %>
+            <label class="label"><%= f.check_box key, { checked: value, disabled: Config.locked?(key), class: "toggle toggle-sm toggle-primary" }, "1", nil %> Enabled</label>
+          <% elsif Config::DEFAULTS[key].is_a?(Integer) %>
             <%= f.number_field key, value:, min: 0, disabled: Config.locked?(key), class: "input input-sm w-full" %>
           <% else %>
             <%= f.text_field key, value: Array(value).join(", "), disabled: Config.locked?(key), class: "input input-sm w-full" %>

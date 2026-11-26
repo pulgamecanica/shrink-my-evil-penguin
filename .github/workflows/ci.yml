@@ -67,16 +67,12 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-
-    # services:
-    #  redis:
-    #    image: valkey/valkey:8
-    #    ports:
-    #      - 6379:6379
-    #    options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+
+      - name: Install ffmpeg and rsync (the pipeline tests run them for real)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg rsync
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -86,6 +82,4 @@ jobs:
       - name: Run tests
         env:
           RAILS_ENV: test
-          # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test test:system

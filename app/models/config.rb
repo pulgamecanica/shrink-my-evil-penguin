@@ -17,7 +17,8 @@ module Config
     transfer_bwlimit_mbps: 40,
     data_max_use_pct: 95,
     scratch_min_free_gb: 100,
-    scan_interval_hours: 6
+    scan_interval_hours: 6,
+    auto_swap: false
   }.freeze
 
   # Read once at boot by Solid Queue (config/queue.yml), so it can't live in the database.
@@ -38,7 +39,8 @@ module Config
     transfer_bwlimit_mbps: "Bandwidth limit for copies to and from the media server (MB/s).",
     data_max_use_pct: "Never fill the media disk past this.",
     scratch_min_free_gb: "Minimum free space on the scratch disk before fetching.",
-    scan_interval_hours: "How often the library is rescanned."
+    scan_interval_hours: "How often the library is rescanned.",
+    auto_swap: "Swap verified results into the library without waiting for you to press Swap in. Off = you confirm each one."
   }.freeze
 
   module_function
@@ -79,6 +81,7 @@ module Config
     case DEFAULTS.fetch(key)
     when Array then value.is_a?(Array) ? value : value.to_s.split(",").map(&:strip).reject(&:empty?)
     when Integer then value.blank? ? DEFAULTS[key] : Integer(value.to_s, 10)
+    when true, false then ActiveModel::Type::Boolean.new.cast(value) || false
     else value.to_s.strip
     end
   end

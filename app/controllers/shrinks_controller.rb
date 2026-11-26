@@ -1,5 +1,5 @@
 class ShrinksController < ApplicationController
-  before_action :set_shrink, only: %i[show cancel retry]
+  before_action :set_shrink, only: %i[show cancel retry swap]
 
   def index
     shrinks = Shrink.includes(:media_file).order(updated_at: :desc)
@@ -14,7 +14,7 @@ class ShrinksController < ApplicationController
 
   # A running stage notices within a few seconds and stops; the worker then removes scratch, the result and the lock.
   def cancel
-    return redirect_to(@shrink, alert: "Already finished.") unless @shrink.status.in?(Shrink::ACTIVE)
+    return redirect_to(@shrink, alert: "It can't be cancelled at this point; use Retry.") unless @shrink.cancellable?
 
     was_running = @shrink.running?
     @shrink.update!(status: "cancelled", finished_at: Time.current)
@@ -31,6 +31,20 @@ class ShrinksController < ApplicationController
     @shrink.event!("Retry requested by #{Current.user.email_address}.")
     AdvanceShrinkJob.set(queue: Shrink.lane(@shrink.stage)).perform_later(@shrink, @shrink.stage)
     redirect_back_or_to shrinks_path, notice: "Retrying #{@shrink.stage} for #{@shrink.name}."
+  end
+
+  # The point of no return, confirmed by a person (unless auto-swap is on).
+  def swap
+    return redirect_back_or_to(shrinks_path, alert: "Only ready shrinks can be swapped in.") unless @shrink.swap!
+
+    @shrink.event!("Swap requested by #{Current.user.email_address}.")
+    redirect_back_or_to shrinks_path, notice: "Swapping in #{@shrink.name}."
+  end
+
+  def swap_all
+    swapped = Shrink.where(status: "ready").select(&:swap!)
+    swapped.each { _1.event!("Swap requested by #{Current.user.email_address}.") }
+    redirect_to shrinks_path, notice: "Swapping in #{helpers.pluralize(swapped.size, 'file')}."
   end
 
   private

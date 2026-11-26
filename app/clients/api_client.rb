@@ -3,7 +3,18 @@ require "net/http"
 # Small Net::HTTP wrapper shared by the service clients: base URL (with optional path prefix),
 # explicit timeouts, and one error class for anything that went wrong.
 class ApiClient
-  Error = Class.new(StandardError)
+  # status: the HTTP status when the service answered (404 lets callers treat "already gone" as done).
+  class Error < StandardError
+    attr_reader :status
+
+    def initialize(message = nil, status: nil)
+      super(message)
+      @status = status
+    end
+
+    def not_found? = status == 404
+  end
+
   TIMEOUT = 10
 
   NETWORK_ERRORS = [ SocketError, SystemCallError, IOError, Net::OpenTimeout, Net::ReadTimeout,
@@ -27,20 +38,30 @@ class ApiClient
       request(req)
     end
 
-    def get_json(path, headers = {}) = JSON.parse(get(path, headers).body)
+    def get_json(path, headers = {})
+      JSON.parse(get(path, headers).body)
+    rescue JSON::ParserError
+      raise Error, "Unexpected response (not JSON). Is the URL pointing at the right service?"
+    end
+
+    def delete(path, headers = {}) = request(Net::HTTP::Delete.new(uri(path), headers))
+
+    def send_json(verb, path, body, headers = {})
+      req = Net::HTTP.const_get(verb.to_s.capitalize).new(uri(path), headers.merge("Content-Type" => "application/json"))
+      req.body = body.to_json
+      request(req)
+    end
 
     def request(req, attempts: 2)
       u = req.uri
       res = Net::HTTP.start(u.host, u.port, use_ssl: u.scheme == "https", open_timeout: TIMEOUT, read_timeout: TIMEOUT) do
         _1.request(req)
       end
-      raise Error, error_message(res) unless res.is_a?(Net::HTTPSuccess)
+      raise Error.new(error_message(res), status: res.code.to_i) unless res.is_a?(Net::HTTPSuccess)
       res
     rescue *NETWORK_ERRORS => e
       retry if req.is_a?(Net::HTTP::Get) && (attempts -= 1).positive? # one retry for a blip on reads
       raise Error, "#{e.class.name.demodulize}: #{e.message}"
-    rescue JSON::ParserError
-      raise Error, "Unexpected response (not JSON). Is the URL pointing at the right service?"
     end
 
     def error_message(res)
