@@ -87,6 +87,11 @@ class PlanTest < ActiveSupport::TestCase
     assert_operator p.out_bytes, :>, 39_000_000_000
   end
 
+  test "cropped widescreen 1080p is estimated as 1080p" do
+    p = plan([ stream("video", "h264", width: 1920, height: 1036, bytes: 20e9.to_i) ])
+    assert_equal "≈6 Mbit/s at CRF 21", p.tracks[0].reason
+  end
+
   test "below the minimum gain is not worth it" do
     p = plan([ stream("video", "hevc", height: 1080), stream("audio", "aac", lang: "eng", channels: 2, bit_rate: "128000") ])
     assert_not p.worth_it?

@@ -80,7 +80,7 @@ class Plan
         elsif s["codec_name"] == target
           track(s, action: :copy, reason: "already #{target.upcase}")
         else
-          mbps = VIDEO_MBPS[settings.profile].find { |height, _| s["height"].to_i >= height }.last
+          mbps = VIDEO_MBPS[settings.profile].fetch(resolution_class(s))
           estimate = [ (mbps * 1_000_000 * @duration / 8).round, (bytes(s) * 0.9).round ].min
           track(s, action: :encode, out_codec: target, out_bytes: estimate, reason: "≈#{mbps} Mbit/s at CRF #{settings.effective_crf}")
         end
@@ -103,6 +103,16 @@ class Plan
         elsif wanted_langs.include?(lang(s)) then track(s, action: :drop, reason: "a better #{lang(s)} track is kept")
         else track(s, action: :drop, reason: lang(s) == "und" ? "no language tag" : "language not kept")
         end
+      end
+    end
+
+    # Cropped widescreen "1080p" is often 1920×800–1040, so classify by width or height, like MediaFile#resolution.
+    def resolution_class(s)
+      width, height = s["width"].to_i, s["height"].to_i
+      if width > 2600 || height > 1200 then 2160
+      elsif width > 1400 || height > 800 then 1080
+      elsif width > 1000 || height > 576 then 720
+      else 0
       end
     end
 
