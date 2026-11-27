@@ -7,7 +7,7 @@ disk space actually comes back.
 Installed like any self-hosted app: deploy the compose file, open the page, **the first account becomes the admin**,
 then an onboarding wizard sets up integrations and settings, with defaults already filled in.
 
-Status: draft for review. Nothing here is built yet.
+Status: build steps 1–5 are built (see §13). Day-to-day commands: `make` (see README).
 
 Image: `ghcr.io/pulgamecanica/shrink-my-evil-penguin` · env prefix: `SMEP_`
 
@@ -75,7 +75,10 @@ mini 192.168.1.104 (wired, Coolify)                     yoga 192.168.1.106 (WiFi
 
 ---
 
-## 3. Host setup (done by hand once; the Health page checks every item)
+## 3. Host setup (once; the Health page checks every item)
+
+`make nfs-server`, `make nfs-prod` and `make nfs-dev` run [`script/setup/nfs.sh`](script/setup/nfs.sh) on each machine;
+every step is safe to re-run. What they do:
 
 ### yoga
 ```sh
@@ -196,6 +199,8 @@ are stored as that service's row in `health_checks`, so the card and the Health 
 | Max disk use on `/data` | `95 %` |
 | Min free scratch | `100 GB` |
 | Scan interval | `6 h` |
+| Torrent categories | `radarr, sonarr`: only these qBittorrent categories are searched for torrents (music is never walked) |
+| Auto-swap | off: verified results wait as **ready** until someone presses **Swap in** |
 
 Every other row can also be set by env (`SMEP_TRANSFER_BWLIMIT_MBPS`, …) and then shows "set by environment".
 
@@ -209,6 +214,7 @@ Named, reusable settings for an operation. Exactly one is the default.
 | Keep forced subtitles | yes |
 | Keep image subtitles (PGS) | no |
 | Drop commentary tracks | yes |
+| One audio track per language | yes: the best one (most channels, then lossless, then bitrate) |
 | Profile | `hevc` |
 | Video CRF / encoder preset | from the profile (overridable) |
 | Opus bitrates 2.0 / 5.1 / 7.1 | 128k / 256k / 384k |
@@ -231,7 +237,7 @@ because a `hard` NFS mount blocks forever when yoga is gone.
 
 | Check | How | Blocks |
 |---|---|---|
-| worker alive | heartbeat in DB < 2 min old | everything (shown as "worker down") |
+| worker alive | its row in `health_checks` is < 3 min old | everything (shown as "worker down") |
 | NFS reachable | TCP connect `nfs_host:2049`, 3s | all `/data` work |
 | storage mounted | `stat` sentinel (subprocess, 5s) | all `/data` work |
 | mount is NFSv4 + hard | parse `/proc/mounts` | warn only |
@@ -252,9 +258,14 @@ While **storage offline**: a red banner, I/O and encode jobs pause (they don't f
 
 ### Track plan (pure function: `Plan.build(probe, original_lang, settings)`; unit-tested)
 - **Video:** the first real video stream. Cover-art streams (`attached_pic`) are dropped.
+- **Video already in the target codec** (HEVC for `hevc`, AV1 for `av1-grain`) is copied, not re-encoded.
 - **Audio:** keep tracks in `keep_langs ∪ {original}`, and drop commentary tracks (title matches `/commentary/i`).
+  With "one audio track per language", only the best track of each language is kept (Blu-rays often carry
+  DTS-HD MA, a DTS core and a DD 2.0 of the same English mix).
   If nothing matches (for example every track is `und`), **keep the first audio track**. Never output zero audio.
 - **Subtitles:** text tracks in `keep_langs`. Forced tracks in `keep_langs ∪ {original}`. Image subtitles only if enabled.
+  A track flagged forced, titled "forced", **or smaller than 10% of the biggest track of its codec** counts as forced
+  (forced subtitles are often not flagged, but they're tiny).
 - **Attachments:** keep font attachments if any ASS/SSA track is kept.
 - **Metadata:** `-map_metadata -1`, `-map_chapters 0`. Re-set each stream's `language` and `title` explicitly,
   and keep the `default`/`forced` flags.
@@ -275,7 +286,10 @@ so watched state, favourites and resume positions are kept. Nothing needs migrat
 | `av1-grain` | `libsvtav1 -preset 4 -crf 30 -svtav1-params film-grain=8` | Opus |
 
 - Lossy audio already at or below the target bitrate (AAC, AC3, E-AC3, Opus) is **copied**, not re-encoded.
-- For Opus 5.1, force the layout (`aformat=channel_layouts=5.1`) to avoid libopus's `5.1(side)` error.
+- For Opus 5.1/7.1, force the layout (`aformat=channel_layouts=5.1|7.1`) to avoid libopus's `5.1(side)` error.
+- **Size estimates:** per-track sizes from MKV statistics tags, else bitrate × duration; a video track with no size
+  (m2ts) gets what the other tracks don't account for. Encoded video uses an average bitrate per resolution class,
+  classified by width **or** height (cropped widescreen 1920×1036 is 1080p).
 
 ---
 
@@ -286,34 +300,34 @@ Active Job, `solid_queue_jobs`, `bin/jobs` and Mission Control and confuse every
 
 ### Stages
 ```
-preflight → fetch → encode → verify → return → [ ready ] → recheck → untrack → swap → release → refresh → audit
+prepare (never touches the library)               apply (the point of no return)
+preflight → fetch → encode → verify → return  →  [ ready ]  →  recheck → untrack → swap → release → refresh → audit
 ```
-Built so far (step 4): up to `return`; the shrink then waits as `ready` with its result in the tmp dir and the
-file locked (`/data/.smep/locks/<inode>`, an atomic `mkdir` that both machines see). Steps after `ready` are step 5.
+A shrink waits as **ready** after `return` until someone presses **Swap in** (per file or "Swap all"),
+unless the **auto-swap** setting is on.
 
 | Stage | Lane | Does | Repeatable because |
 |---|---|---|---|
-| preflight | – | probe, build plan, match Radarr/Sonarr/qbit (by **inode**)/Seerr, record `inode,size,mtime` | read-only |
-| fetch | io | `rsync --bwlimit` source → `scratch/<job>/in` | rsync resumes |
-| encode | cpu | `nice -n 10 ffmpeg … -progress pipe:1` → `scratch/<job>/out` | restarts from zero (encoders can't resume) |
-| verify | cpu | duration ±1s, streams = plan, full decode `-v error -f null -`, gain ≥ preset minimum | read-only |
-| return | io | copy → `tmp/<job>.<ext>.part`, fsync, rename to `<job>.<ext>`, compare size + checksum | overwrites its own temp file |
-| recheck | – | source `inode,size,mtime` unchanged? otherwise → **stale** | read-only |
-| untrack | – | movie: Radarr `DELETE /api/v3/movie/{id}?deleteFiles=false&addImportExclusion=true`; episode: Sonarr `PUT /api/v3/episode/monitor {episodeIds, monitored:false}` | 404 / already unmonitored = done |
-| swap | – | recheck again, then `rename(tmp → library path)` | target inode already = new file → done |
-| release | – | qbit `POST /api/v2/torrents/delete hashes=…&deleteFiles=true` | hash missing = done |
-| refresh | – | Jellyfin `POST /Library/Media/Updated` with the path | harmless to repeat |
-| audit | – | library `nlink == 1`, torrent path gone, hash not in qbit, not tracked/monitored, Jellyfin item has the new codec | read-only → `sound ✓` or a list of what's left |
+| preflight | default | source unchanged since the scan (else **stale**), take the lock, scratch space | read-only; re-taking our own lock is fine |
+| fetch | io | `rsync --partial --inplace --bwlimit` source → `scratch/shrink-<id>/in.<ext>`, size check | rsync resumes |
+| encode | cpu | `nice -n 10 ffmpeg … -progress pipe:1` from the frozen plan → `out.<ext>` | starts clean (encoders can't resume) |
+| verify | cpu | duration ±1s, streams = plan, full decode (`-xerror -f null`), gain ≥ minimum (else **no_gain**) | read-only |
+| return | io | rsync → `tmp/shrink-<id>.<ext>.part`, size check, `mv` to `shrink-<id>.<ext>`, scratch removed | overwrites its own temp file |
+| recheck | default | library file = snapshot (else **stale**), result present, lock still ours | read-only |
+| untrack | default | Radarr `DELETE /api/v3/movie/{id}?deleteFiles=false&addImportExclusion=true`; Sonarr `PUT /api/v3/episode/monitor {episodeIds, monitored:false}` | 404 = done |
+| swap | default | snapshot check again, then `mv -f` result → library path (same filesystem = atomic rename) | result gone + new file in place = done |
+| release | default | qBittorrent `POST /api/v2/torrents/delete hashes=…&deleteFiles=true` | hash gone = done |
+| refresh | default | Jellyfin `POST /Library/Media/Updated` with the path as Jellyfin sees it | harmless to repeat |
+| audit | default | new size and inode, 1 link, not in Radarr / episodes unmonitored, torrent gone; updates the library row; releases the lock | read-only → **sound ✓** or "done, see audit" |
 
-- **Swap comes before release.** If release fails, the library is already correct and only the torrent is left to delete.
-- **Before the point of no return**, any failure leaves the library untouched. Retry or cancel freely.
-- **After it**, a failure → **needs attention**. The UI shows the failed stage and a Retry button.
-- **No gain:** if verify finds the gain is below the preset's minimum, the job ends as `no_gain` and nothing is untracked.
-- **Safety rail:** `release` refuses any torrent whose content path lies inside a library root.
-- **Season packs:** preflight lists every other episode in the same torrent. Deleting the torrent stops their seeding,
-  but their library copies stay; they just become single-link.
-- **Missing matches** (no torrent, not in Radarr, no request, integration disabled) show as ⚠ in preflight.
-  You may still confirm. The stages concerned are recorded as **skipped**.
+- **The lock:** `mkdir /data/.smep/locks/<inode>` with an `owner` file (`<host> shrink-<id>`). `mkdir` is atomic
+  over NFS too, so the laptop and mini can never shrink the same file. Released by audit or cleanup.
+- **Swap comes before release.** If release fails, the library is already correct and only the torrent is left.
+- **Cancel** is possible until `recheck`; it removes scratch, the result and the lock. From `untrack` on, only Retry.
+- **Safety rail:** `release` refuses any torrent whose content path is inside (or contains) a library root.
+- **Season packs:** deleting the torrent stops seeding the other episodes in it; their library copies stay.
+- **Missing links** (no torrent, not in Radarr, integration off) are shown in preflight; those stages are skipped
+  with a note in the timeline instead of failing.
 
 ### Lanes (Solid Queue, in the `worker` container)
 - `io` queue: 1 thread (WiFi + USB disk, strictly one at a time).
@@ -327,56 +341,67 @@ file locked (`/data/.smep/locks/<inode>`, an atomic `mkdir` that both machines s
 - **Duplicate delivery is harmless.** The job first checks `shrink.stage == expected` and that the status is active;
   otherwise it does nothing.
 - **Errors:**
-  - Network blips (timeouts, connection refused): `retry_on … wait: :polynomially_longer, attempts: 5`.
-  - Storage offline: re-enqueue with `set(wait: 1.minute)` with no attempt limit (status `waiting_storage`).
-  - Domain failures (verify failed, stale, API said no): rescued inside the stage, set `needs_attention` / `stale` /
-    `no_gain`, never raised.
+  - Service errors (Radarr, qBittorrent, …): `retry_on ApiClient::Error, wait: :polynomially_longer, attempts: 5`,
+    then `needs_attention`.
+  - Storage not answering (`Probe::Timeout`): status `waiting_storage`, re-enqueued every minute, no limit.
+  - `Stage::Failure` / a failed command: `needs_attention` with the message; **Retry** re-runs that stage.
+  - `Stage::Stale` / `Stage::NoGain`: the shrink ends (`stale` / `no_gain`) and is cleaned up.
+  - **Anything unexpected** (a bug): `needs_attention` with the exception, never left stuck as `running`.
   - Shrink deleted: `discard_on ActiveJob::DeserializationError`.
+- **Long commands** (`Runner.stream`) report progress every 2s, are killed when silent for 10–15 min (hung NFS),
+  and stop within seconds of a cancel.
 - **One active shrink per file:** a partial unique index on `shrinks(media_file_id)` where the status is active.
   A database constraint, not `limits_concurrency` (its 3-minute default would expire mid-encode).
-- **Dead-run sweep:** a recurring task (every 5 min) re-enqueues any `running` shrink whose Solid Queue job no longer
-  exists, for example after the worker container was killed during an encode.
+- **Dead-run sweep:** a recurring task (every 5 min) re-queues any `running` shrink that hasn't reported progress for
+  15 minutes (its worker died, for example a container restart mid-encode).
 
 ---
 
 ## 9. Data model (SQLite)
 
 ```
-users          email password_digest admin(bool)                    # Rails 8 auth generator + admin flag
+users          email_address password_digest admin(bool)            # Rails 8 auth generator + admin flag
 sessions       (Rails 8 auth generator)
 integrations   kind(uniq) url credentials(encrypted json) enabled
 settings       key(uniq) value(json)                                 # system settings; defaults in Config::DEFAULTS
 presets        name(uniq) default(bool) values(json)
 health_checks  key(uniq) status message fix details(json) checked_at # written by the worker; includes integration tests
-media_files    path(uniq) library(movie|show) size inode nlink mtime container
-               probe(json) video_codec height duration est_savings
-               arr_id tmdb_id/tvdb_id original_lang scanned_at
-operations     user_id preset_id settings(json, frozen) created_at   # one confirmed launch
-shrinks        operation_id media_file_id plan(json) snapshot(json: inode,size,mtime)
-               stage status(queued|running|waiting_storage|needs_attention|stale|no_gain|done|cancelled)
-               progress eta error requester(json) torrent_hash attempts started_at finished_at
-               UNIQUE(media_file_id) WHERE status IN (queued,running,waiting_storage,needs_attention)
+media_files    path(uniq) library(movie|show) size inode nlink mtime container scanned_at
+               probe(json) probe_error video_codec height duration audio(json) subtitle_count
+               arr_id episode_ids(json) monitored tmdb_id tvdb_id original_lang       # Radarr/Sonarr
+               torrent_hash torrent_name requested_by requested_at matched_at          # qBittorrent/Seerr
+operations     user_id preset_id settings(json) media_file_ids(json) status(draft|confirmed) match_result(json)
+shrinks        operation_id media_file_id tracks(json, frozen plan) estimate_bytes output_bytes
+               stage status progress eta_seconds detail error worker_host snapshot(json)
+               started_at finished_at
+               UNIQUE(media_file_id) WHERE status IN (queued,running,waiting_storage,needs_attention,ready)
 shrink_events  shrink_id stage level message created_at             # timeline
 ```
+Statuses: `queued running waiting_storage needs_attention ready` (active) → `done no_gain stale cancelled`.
 ffmpeg output goes to `storage/logs/shrinks/<id>.log`, readable from the UI.
 
 ### Code layout
 ```
-app/models/    user session integration setting preset operation shrink shrink_event media_file health_check
-               config.rb (ENV → DB → DEFAULTS)   plan.rb (track plan, pure)
-app/stages/    preflight fetch encode verify return recheck untrack swap release refresh audit
-app/checks/    one small class per health check
-app/clients/   client.rb (~30 lines of Net::HTTP with explicit timeouts) radarr sonarr qbittorrent seerr jellyfin
-app/jobs/      advance_shrink_job scan_library_job run_health_checks_job sweep_dead_shrinks_job
+app/models/    config.rb (ENV → DB → DEFAULTS)  plan.rb (track plan, pure)  ffmpeg_command.rb (plan → ffmpeg args)
+               library_scan.rb  library_match.rb  library_tree.rb  probe.rb (short commands)  runner.rb (long commands)
+               + the ActiveRecord models from §9, language.rb, profile.rb, setup_token.rb
+app/stages/    stage.rb + preflight fetch encode verify return recheck untrack swap release refresh audit
+app/checks/    check.rb + one small class per health check
+app/clients/   api_client.rb (Net::HTTP, timeouts, one retry on reads) arr radarr sonarr qbittorrent seerr jellyfin
+app/jobs/      advance_shrink cleanup_shrink sweep_shrinks scan_library match_operation run_health_checks
+script/setup/  nfs.sh (server | prod | dev)
 ```
 No `app/services`, no API client gems.
 
-### Tests (Minitest + fixtures; WebMock in test only)
-1. `Plan.build`, table-driven with ffprobe JSON fixtures: `und`-only audio, `ger`/`deu`, forced subs, MP4 output.
-2. `Config` precedence (env → DB → default, `locked?`).
-3. Each stage run twice gives the same result (repeatability).
-4. Health checks with a fake child-process timeout.
-5. One end-to-end `tracks-only` shrink on a tiny ffmpeg-generated MKV in a tmpdir (skipped when ffmpeg is missing).
+### Tests (Minitest + fixtures; WebMock; Capybara + headless Chrome)
+- `Plan.build`, table-driven: own + original language, best track per language, `und`-only audio, `ger`/`deu`,
+  commentary, flagged and tiny forced subtitles, MP4 limits, fonts, m2ts sizes, cropped widescreen.
+- `Config` precedence, integration secrets (encrypted, env-locked, undecryptable), clients against stubbed APIs.
+- Health checks on a temp "media disk"; `Probe`/`Runner` timeouts and cancellation.
+- Scanner and matcher on generated files (real ffprobe, hardlinks, inode matching).
+- **The real pipeline** (rsync + ffmpeg on a generated movie): prepare to `ready`, stale source, foreign lock,
+  unexpected error, and the full swap with stubbed services, a torrent inside the library, auto-swap.
+- Browser tests: keyboard and mouse selection in Browse.
 
 ---
 
@@ -385,8 +410,11 @@ No `app/services`, no API client gems.
 - Walks the libraries. Runs `ffprobe` only when `inode,size,mtime` changed; ffprobe reads headers only, so it's cheap over NFS.
 - Files that disappear are deleted from `media_files`. Radarr/Sonarr can rename or replace files at any time;
   jobs guard against that themselves (recheck).
-- **Estimated savings:** `tracks-only` uses each track's own size from MKV statistics tags (`NUMBER_OF_BYTES`).
-  Encode profiles use a target bitrate per resolution (rough estimate).
+- One `find -printf` per library lists inode, links, size and mtime; ffprobe runs 6 at a time.
+- **Matching** (`LibraryMatch`) runs after every scan with a few bulk calls per service: Radarr `/movie` (by file path),
+  Sonarr `/series` + per-series episodes and files, qBittorrent `/torrents/info` + one `find` over the video torrents'
+  content (matched **by inode**), Seerr `/request` pages (by TMDB id). A failing service is reported, never fatal.
+  Preflight re-runs it for the selected files, so anything the scan missed is retried.
 
 ---
 
@@ -394,27 +422,20 @@ No `app/services`, no API client gems.
 
 **daisyUI 5 on Tailwind 4** (`tailwindcss-rails ~> 4`): plain CSS classes on ERB, no component framework, no JS of
 its own, so Turbo Streams can replace anything. No Node: `daisyui.mjs` is committed and pinned to a release tag.
-Theme `dim` (dark) by default. Custom view code is limited to:
-```
-app/views/shared/_status_dot.html.erb            # ok|warn|fail|skipped → daisyUI status colours (cards, Health, nav)
-app/views/media_files/_media_row.html.erb        # Browse row, re-rendered by Turbo Streams
-app/views/shrinks/_shrink.html.erb               # progress row, re-rendered by broadcasts
-app/views/integrations/_integration_card.html.erb  # Settings + onboarding
-app/helpers/status_helper.rb
-app/javascript/controllers/tree_nav_controller.js  # keyboard navigation in Browse
-```
-Everything else is daisyUI as-is: `table`, `badge`, `steps`, `card`, `progress`, `timeline`, `list`, `alert`,
-`toast`, `<dialog class="modal">`. A partial becomes a ViewComponent only if it grows real logic.
+Theme `dim` (dark) by default. Forms never overflow their column (`.fieldset { min-width: 0 }`, wrapping labels).
+Custom view code is a handful of partials and helpers (`status_helper.rb`, `browse_helper.rb`, `operations/_plan`,
+`shrinks/_shrink`, `settings/integrations/_integration_card`, `presets/_fields`) and two Stimulus controllers:
+`browse_controller.js` (keyboard, selection in `localStorage`) and `autosubmit_controller.js`.
 
-- **Browse** `/`: ncdu-style tree, libraries → folders → files, **sorted by size**. Columns: size, resolution/codec,
-  audio languages, subtitle count, a 🔗 badge for still-seeding files, est. savings, job status.
-  Keys (Stimulus): ↑/↓ or j/k, `space` select, `enter` open, `backspace` up, `p` plan the selection.
-- **Launch** `/operations/new`: pick a preset, override fields, see totals for the selection.
-- **Preflight** `/operations/:id/preflight`: per file, the tracks kept and dropped (with sizes), the Radarr/Sonarr/qbit/Seerr match ✓/⚠,
-  requester, season-pack siblings, estimated savings. → **Confirm** queues the jobs.
-- **Shrinks** `/shrinks`: grouped by lane, live progress and ETA (Turbo Streams, throttled to 1/s), timeline, log tail, Retry/Cancel.
-- **Settings:** Integrations (cards, Test buttons), System, Presets, Users (admin only).
-- **Health** `/health`: the checks from §6. A badge in the nav shows the worst status.
+- **Library** `/`: ncdu-style tree, libraries → folders → files, **sorted by size**. Columns: size bar, codec/resolution,
+  audio languages (green kept / amber removed / **bold** original), subtitles, links (Radarr/Sonarr, qBittorrent,
+  Seerr requester), shrink status. Keys: ↑/↓ or j/k, `space` select, `enter` open, `backspace` up, `esc` clear, `p` plan.
+- **Plan shrink** `/operations/:id`: preset picker, per-run overrides, totals, and per file the tracks kept/dropped
+  with sizes and reasons, what happens in Radarr/Sonarr/qBittorrent/Seerr, season-pack warnings → **Start shrinking**.
+- **Shrinks** `/shrinks`: Needs attention / Working / Ready to swap / Finished, with stage steps, live progress, speed
+  and ETA (Turbo refresh broadcasts), Swap in / Swap all, Retry, Cancel. `/shrinks/:id`: timeline and log tail.
+- **Settings:** Integrations (cards, Test buttons), Storage & system, Users (admin only). **Presets** for everyone.
+- **Health** `/health`: the checks from §6. A dot in the nav shows the worst status.
 - **Mission Control Jobs** at `/admin/jobs` for the raw queue: `base_controller_class` set to the admin-only
   controller, its own HTTP basic auth disabled.
 - Icons: [Lucide](https://lucide.dev) inline SVG for UI, dashboard-icons for service logos.
@@ -425,67 +446,29 @@ Everything else is daisyUI as-is: `table`, `badge`, `steps`, `card`, `progress`,
 - **Image:** `ruby:3.3.14-slim-trixie` (matches `.ruby-version`), so `apt install ffmpeg` gives 7.1.5 with SVT-AV1 2.3 and x265.
   (Rails' default bookworm base would give much older encoders.) Runs as UID/GID 1000.
   One image; the command picks the role (`./bin/thrust ./bin/rails server` or `./bin/jobs`). The real file is `compose.yaml` in the repo.
-- **CI** (`.github/workflows`): on PR, run tests and RuboCop. On tag `v*`, build and push
-  `ghcr.io/pulgamecanica/shrink-my-evil-penguin:{tag,latest}`.
-- **Coolify on mini:** one Docker Compose resource with this file (no domain, LAN/Tailscale only):
-
-```yaml
-x-app: &app
-  image: ghcr.io/pulgamecanica/shrink-my-evil-penguin:latest
-  user: "1000:1000"
-  environment:
-    SECRET_KEY_BASE: ${SERVICE_BASE64_64_SECRET:-}   # Coolify-generated; optional
-    SMEP_SETUP_TOKEN: ${SMEP_SETUP_TOKEN:-}
-    SMEP_ENCODE_SLOTS: ${SMEP_ENCODE_SLOTS:-1}
-  volumes:
-    - storage:/rails/storage
-  restart: unless-stopped
-
-services:
-  web:
-    <<: *app
-    command: ["./bin/thrust", "./bin/rails", "server"]
-    ports: ["3000:80"]
-    cpus: 1
-    mem_limit: 512m
-    healthcheck:
-      test: ["CMD", "curl", "-fs", "http://localhost:3000/up"]
-      interval: 10s
-      retries: 30
-  worker:
-    <<: *app
-    command: ["bin/jobs"]
-    depends_on:
-      web: { condition: service_healthy }
-    cpus: 24
-    mem_limit: 4g
-    stop_grace_period: 2m
-    volumes:
-      - storage:/rails/storage
-      - /srv/smep/scratch:/scratch
-      - type: bind
-        source: /mnt/yoga-media
-        target: /data
-        bind: { propagation: rslave }
-
-volumes:
-  storage:
-```
+- **CI** (`.github/workflows`): on PRs and `main`, Brakeman, bundler-audit, importmap audit, RuboCop, and the tests
+  (with ffmpeg + rsync installed, plus the browser tests). On tag `v*` (`make release VERSION=x.y.z`), build and push
+  `ghcr.io/pulgamecanica/shrink-my-evil-penguin:{x.y.z,x.y,latest}`.
+- **Coolify on mini:** one Docker Compose resource with [`compose.yaml`](compose.yaml): `web` (Puma, 1 CPU, 512 MB,
+  never mounts `/data`) and `worker` (Solid Queue + ffmpeg, CPU/RAM capped, `/data` via the NFS automount with
+  `rslave` propagation, `/scratch` on the SSD). No public domain: LAN/Tailscale only. Variables: [`.env.example`](.env.example).
 - Commits: conventional commits, no attribution lines, never secrets.
 
 ---
 
 ## 13. Build order
-1. **Skeleton:** Rails 8 + daisyUI, SQLite primary/queue/cable, auth + first-user-is-admin + setup token,
+1. ✅ **Skeleton:** Rails 8 + daisyUI, SQLite primary/queue/cable, auth + first-user-is-admin + setup token,
    onboarding over the settings pages, `Config`, integrations with Test buttons, presets, Health page,
-   Dockerfile, compose, CI → ghcr, first Coolify deploy.
-2. **Scanner + Browse** (read-only, safe to run against the real library).
-3. **Launch + Preflight** (read-only integration lookups). `Plan.build` gets unit tests.
-4. **Pipeline up to `return`** with `tracks-only`. Still changes nothing in the library.
-5. **The point of no return:** untrack → swap → release → refresh → audit. First real run on **one throwaway movie**.
-   In that run, check: the Seerr request survives, Seerr's availability sync leaves the item alone, Jellyfin keeps the watched state.
-6. **Encode profiles** (`hevc`, `av1-grain`), live progress, logs.
+   Dockerfile, compose, CI → ghcr.
+2. ✅ **Scanner + Library browser**, then matching to Radarr/Sonarr/qBittorrent/Seerr.
+3. ✅ **Plan shrink** with the per-file preflight report.
+4. ✅ **Prepare pipeline** up to `ready` (all profiles; nothing in the library changes).
+5. ✅ **Swap in:** recheck → untrack → swap → release → refresh → audit.
+6. **First real swap** on one throwaway title (*Pom Poko*), then check: the Seerr request survives Seerr's availability
+   sync, Jellyfin keeps the item id and watched state, the space comes back.
+7. **First deploy** on mini (Coolify), then tune `SMEP_ENCODE_SLOTS` / `mem_limit` after watching a real encode.
 
 ## 14. Open items
 - mini's RAM headroom: start with 1 encode slot and `mem_limit: 4g`; raise after watching a real encode.
-- Confirm the exact Sonarr `episode/monitor` body and the qbit v5 delete parameters against your instances' docs (step 3).
+- Scratch is per machine: a shrink is always cleaned up by the machine (database) that ran it.
+- Real swap not yet confirmed against the live Radarr/Sonarr/qBittorrent/Jellyfin (step 6).
