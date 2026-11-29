@@ -38,7 +38,7 @@ class BrowseTest < ApplicationSystemTestCase
     visit browse_path(path: "/data/movies")
     assert_selector "tbody tr.bg-base-300"
     page.execute_script("localStorage.clear()")
-    all("tbody input[type=checkbox]").last.click
+    page.execute_script("arguments[0].click()", all("tbody input[type=checkbox]").last)
     assert_text "1 file selected"
     click_on "All libraries"
     assert_text "1 file selected"
