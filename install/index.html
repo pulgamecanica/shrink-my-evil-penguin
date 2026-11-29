@@ -789,6 +789,8 @@ missing mount is noticed instead of filling an empty folder.</p>
 <li><strong>Environment variables</strong> are all optional; see <a href="../configuration/">Configuration</a>. The useful ones at first:</li>
 <li><code>SMEP_MEDIA_HOST_DIR</code>: where the media disk is mounted on the host (default <code>/mnt/yoga-media</code>).</li>
 <li><code>SMEP_MEDIA_ROOT</code>: where the containers see it (default <code>/data</code>); match Radarr/Sonarr/qBittorrent's path.
+     To use another path, also change the worker's <code>target: /data</code> in the compose file (Coolify lets you edit it):
+     Coolify needs the container path written out, not as a variable.
      Set it before the first run: onboarding saves the paths it shows, and saved paths don't follow a later change.</li>
 <li><code>SMEP_SCRATCH_HOST_DIR</code>: the scratch dir on the host (default <code>/srv/smep/scratch</code>).</li>
 <li><code>SMEP_ENCODE_SLOTS</code>, <code>SMEP_WORKER_CPUS</code>, <code>SMEP_WORKER_MEMORY</code>: how much of the host the worker may use.</li>
