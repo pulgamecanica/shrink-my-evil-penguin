@@ -5,6 +5,42 @@
 
 <section class="card bg-base-100 shadow-sm"><ul class="list"><%= render @shrink %></ul></section>
 
+<% if @shrink.replace? && (summary = @shrink.snapshot["replacement"]) %>
+  <% old_file, new_file = MediaFile.new(@shrink.snapshot["original"]), MediaFile.new(summary) %>
+  <section class="card bg-base-100 shadow-sm">
+    <div class="card-body p-4">
+      <h2 class="card-title text-base">Replace with <span class="font-mono text-sm font-normal break-all"><%= File.basename(@shrink.replacement_path) %></span></h2>
+      <table class="table table-sm w-auto">
+        <thead><tr><th></th><th>Now</th><th>New</th></tr></thead>
+        <tbody>
+          <% rows = {
+               "Size" => ->(f) { number_to_human_size(f.size, precision: 3) },
+               "Video" => ->(f) { [ f.video_codec, f.resolution ].compact.join(" ") },
+               "File" => ->(f) { f.equal?(new_file) ? File.basename(@shrink.target_path) : File.basename(@shrink.old_path) },
+               "Duration" => ->(f) { duration_words(f.duration) },
+               "Audio" => ->(f) { f.audio.map { "#{_1['lang']} #{_1['codec']} #{_1['channels']}ch" }.join(", ") },
+               "Subtitles" => ->(f) { f.subtitle_count } } %>
+          <% rows.each do |label, value| %>
+            <tr><th><%= label %></th><td><%= value.(old_file) %></td><td class="<%= 'font-semibold' if value.(old_file) != value.(new_file) %>"><%= value.(new_file) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+      <% if @shrink.renames? %>
+        <div role="alert" class="alert alert-warning alert-soft text-sm">
+          The file is renamed: <span class="font-mono"><%= File.basename(@shrink.old_path) %></span> → <span class="font-mono"><%= File.basename(@shrink.target_path) %></span>.
+          Jellyfin will probably see it as a new item (watched state and its item id may not carry over); the old name is removed after the swap.
+        </div>
+      <% end %>
+      <% if (old_file.duration.to_f - new_file.duration.to_f).abs > 120 %>
+        <div role="alert" class="alert alert-warning alert-soft text-sm">The running times differ by <%= duration_words((old_file.duration.to_f - new_file.duration.to_f).abs) %>: make sure it's the same movie (or the cut you want).</div>
+      <% end %>
+      <% if new_file.size.to_i >= old_file.size.to_i %>
+        <div role="alert" class="alert alert-warning alert-soft text-sm">The new file isn't smaller.</div>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
 <div class="grid gap-4 lg:grid-cols-2">
   <section class="card bg-base-100 shadow-sm">
     <div class="card-body p-4">

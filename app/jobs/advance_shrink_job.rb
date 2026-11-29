@@ -1,9 +1,6 @@
-# Runs one stage of a shrink, then queues the next stage on its lane (SPEC §8).
-# Duplicate deliveries do nothing: the job only runs a stage the shrink is actually waiting on.
 class AdvanceShrinkJob < ApplicationJob
   discard_on ActiveJob::DeserializationError
 
-  # Network blips while talking to Radarr/Sonarr/qBittorrent/Jellyfin: try again with backoff, then needs attention.
   retry_on ApiClient::Error, wait: :polynomially_longer, attempts: 5 do |job, error|
     shrink = job.arguments.first
     shrink.update!(status: "needs_attention", error: error.message)
@@ -32,7 +29,11 @@ class AdvanceShrinkJob < ApplicationJob
   rescue Stage::Failure, Runner::Failed => e
     shrink.update!(status: "needs_attention", error: e.message)
     shrink.event!(e.message, level: "error")
-  rescue => e # a bug or anything unexpected: never leave the shrink stuck as "running"
+  rescue ApiClient::Error => e # queued, or retry_on's next attempt would skip it (not RUNNABLE)
+    shrink.update!(status: "queued", error: "#{e.message} (retrying automatically, attempt #{executions} of 5)")
+    shrink.event!("#{e.message}; retrying automatically (attempt #{executions} of 5).", level: "warn")
+    raise
+  rescue => e
     shrink.update!(status: "needs_attention", error: "#{e.class}: #{e.message}")
     shrink.event!("Unexpected error: #{e.class}: #{e.message}", level: "error")
   ensure
@@ -41,9 +42,9 @@ class AdvanceShrinkJob < ApplicationJob
 
   private
     def advance(shrink)
-      stages = Shrink::STAGES.keys
+      stages = shrink.stages
       next_stage = stages[stages.index(shrink.stage) + 1]
-      if shrink.stage == "return" && !Config.get(:auto_swap)
+      if next_stage == "recheck" && !Config.get(:auto_swap)
         shrink.update!(status: "ready", progress: 1, eta_seconds: nil, detail: nil)
         shrink.event!("Ready: the verified result waits on the media disk until you swap it in.")
       elsif next_stage

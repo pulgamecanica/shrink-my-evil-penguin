@@ -1,5 +1,3 @@
-# One pipeline step (SPEC §8). call does the work and must be safe to run again after a crash.
-# Raise Failure for problems a person must look at; Stale / NoGain end the shrink without touching anything.
 class Stage
   Failure = Class.new(StandardError)
   Stale = Class.new(StandardError)
@@ -20,7 +18,6 @@ class Stage
       out
     end
 
-    # [inode, size, mtime] of a path, through a timeout (it may be on NFS).
     def stat(path)
       ok, out = Probe.run("stat", "-c", "%i %s %Y", path, timeout: 30)
       ok ? out.split.map(&:to_i) : nil
@@ -35,9 +32,8 @@ class Stage
 
     PROGRESS_KEYS = /\A(frame|fps|stream_\d+_\d+_q|bitrate|total_size|out_time(_us|_ms)?|dup_frames|drop_frames|speed|progress)=/
 
-    # ffmpeg with -progress on stdout: progress and ETA go to the shrink, everything else to its log.
-    def ffmpeg(cmd, label)
-      duration = shrink.media_file.duration.to_f
+    def ffmpeg(cmd, label, duration: nil)
+      duration = (duration || shrink.media_file.duration).to_f
       speed = nil
       shrink.log do |log|
         log.puts "== #{label}: #{cmd.shelljoin}"
@@ -53,6 +49,11 @@ class Stage
           end
         end
       end
+    end
+
+    def decode!(path, label, duration: nil)
+      ffmpeg([ "nice", "-n", "10", "ffmpeg", "-v", "error", "-xerror", "-nostdin", "-progress", "pipe:1", "-nostats",
+               "-i", path, "-map", "0:v:0", "-map", "0:a?", "-f", "null", "-" ], "#{label} (full decode)", duration:)
     end
 
     def rsync(src, dst, label)

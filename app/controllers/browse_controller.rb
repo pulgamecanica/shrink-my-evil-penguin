@@ -12,7 +12,8 @@ class BrowseController < ApplicationController
   end
 
   def rescan
+    Setting[:scan] = (Setting[:scan] || {}).merge("state" => "queued", "queued_at" => Time.current.iso8601)
     ScanLibraryJob.perform_later(force: true)
-    redirect_back_or_to root_path, notice: "Scan queued."
+    redirect_back_or_to root_path, notice: "Scan queued for the worker."
   end
 end

@@ -1,13 +1,11 @@
-# One file going through the pipeline (SPEC §8). Stages run in order, each on its lane;
-# state lives here so any stage can be re-run after a crash.
 class Shrink < ApplicationRecord
-  # Phase 1 never touches the library; the shrink then waits as "ready" (unless auto-swap is on).
-  # Phase 2 is the point of no return: untrack, swap the file in place, delete the torrent.
   STAGES = {
-    "preflight" => :default, "fetch" => :io, "encode" => :cpu, "verify" => :cpu, "return" => :io,
+    "preflight" => :default, "fetch" => :io, "import" => :cpu, "encode" => :cpu, "verify" => :cpu, "return" => :io,
     "recheck" => :default, "untrack" => :default, "swap" => :default, "release" => :default, "refresh" => :default, "audit" => :default
   }.freeze
   PREPARE = %w[preflight fetch encode verify return].freeze
+  REPLACE = %w[preflight import return].freeze
+  UPLOADS = Rails.root.join("storage/uploads").to_s
   APPLY = %w[recheck untrack swap release refresh audit].freeze
   ACTIVE = %w[queued running waiting_storage needs_attention ready].freeze
   RUNNABLE = %w[queued waiting_storage].freeze
@@ -29,21 +27,29 @@ class Shrink < ApplicationRecord
 
   def work_dir = File.join(Config.get(:scratch_dir), "shrink-#{id}")
   def input_path = File.join(work_dir, "in.#{ext}")
-  def output_path = File.join(work_dir, "out.#{ext}")
-  def tmp_path = File.join(Config.get(:tmp_dir), "shrink-#{id}.#{ext}")
+  def output_path = replace? ? replacement_path : File.join(work_dir, "out.#{ext}")
+  def tmp_path = File.join(Config.get(:tmp_dir), "shrink-#{id}.#{target_ext}")
+
+  def target_ext = replace? ? File.extname(replacement_path).delete(".") : ext
+  def target_path = File.join(File.dirname(source_path), snapshot["target_name"] || "#{File.basename(source_path, '.*')}.#{target_ext}")
+  def old_path = snapshot["path"] || source_path
+  def renames? = old_path != target_path
   def lock_dir = File.join(File.dirname(Config.get(:tmp_dir)), "locks", snapshot.fetch("inode", media_file.inode).to_s)
   def lock_owner = "#{Socket.gethostname} shrink-#{id}"
   def log_path = Rails.root.join("storage/logs/shrinks/#{id}.log")
 
   def cancelled? = reload.status == "cancelled"
 
-  # Once untrack has run, cancelling would leave things half done; from then on only Retry.
-  def cancellable? = status.in?(ACTIVE) && STAGES.keys.index(stage) <= STAGES.keys.index("recheck")
+  def cancellable? = status.in?(ACTIVE) && stages.index(stage) <= stages.index("recheck")
   def applying? = APPLY.include?(stage) && status != "ready"
-  def phase_stages = applying? ? APPLY : PREPARE
+  def phase_stages = applying? ? APPLY : stages - APPLY
+  def stages = (replace? ? REPLACE : PREPARE) + APPLY
+  def replace? = !replacement_path.nil?
+
+  def remove_upload! = (FileUtils.rm_rf(File.dirname(replacement_path)) if replace? && replacement_path.start_with?("#{UPLOADS}/"))
+
   def movie? = media_file.library == "movie"
 
-  # Starts phase 2 for a shrink waiting as ready.
   def swap!
     return false unless status == "ready"
     update!(stage: "recheck", status: "queued", progress: 0)
@@ -51,6 +57,14 @@ class Shrink < ApplicationRecord
     true
   end
   def running? = status == "running"
+
+  def stage_started_at = events.where(stage:).where("message LIKE 'Started %'").maximum(:created_at)
+
+  def ahead_in_lane
+    stages = STAGES.select { _2 == Shrink.lane(stage) }.keys
+    Shrink.where(stage: stages, status: %w[queued running waiting_storage]).where.not(id:)
+          .where("status = 'running' OR updated_at < ?", updated_at).count
+  end
 
   def event!(message, level: "info")
     events.create!(stage:, level:, message:, created_at: Time.current)
@@ -61,7 +75,6 @@ class Shrink < ApplicationRecord
     File.open(log_path, "a") { |f| f.sync = true; yield f }
   end
 
-  # Progress from a running stage; written at most every 2s so SQLite and the browsers aren't flooded.
   def progress!(fraction, eta: nil, detail: nil)
     return if @last_progress && Time.now - @last_progress < 2
     @last_progress = Time.now

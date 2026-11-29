@@ -31,7 +31,7 @@ Image: `ghcr.io/pulgamecanica/shrink-my-evil-penguin` · env prefix: `SMEP_`
 - Music, ebooks, artwork. Downloading missing subtitles is Bazarr's job.
 - More than one worker machine. Splitting one file into chunks across machines.
 - A terminal UI.
-- Changing file paths (see §7, "same path").
+- Changing file paths (see §7, "same path"), except a replace that brings another container (§8).
 
 ---
 
@@ -306,17 +306,27 @@ preflight → fetch → encode → verify → return  →  [ ready ]  →  reche
 A shrink waits as **ready** after `return` until someone presses **Swap in** (per file or "Swap all"),
 unless the **auto-swap** setting is on.
 
+**Replace** (a smaller copy from your own computer): `upload → preflight → import → return → [ ready ] → recheck → … → audit`.
+The browser uploads to `web` in 32 MB chunks (`POST /replacements/uploads` → token + bytes received, `PATCH …/:token?offset=`),
+into `storage/uploads/` (the shared volume, never `/data`); picking the same file again resumes. Refused when it would
+leave under 5 GB free there. Any video container: a different one **renames** the library file (`Movie.mp4` → `Movie.mkv`):
+swap moves the result to the new name, removes the old name (only if it is still the planned file) and updates the library row;
+refresh tells Jellyfin old = Deleted, new = Created, so it will probably see a new item (the UI warns). Preflight refuses if the new name exists. `import` (cpu)
+ffprobes it and decodes it fully; `return` copies it to the tmp dir like a shrink result, then deletes the upload.
+Like a shrink, a replace waits as ready unless auto-swap is on. Unclaimed uploads are swept after 2 days.
+Diagrams: [docs/PIPELINE.md](docs/PIPELINE.md).
+
 | Stage | Lane | Does | Repeatable because |
 |---|---|---|---|
 | preflight | default | source unchanged since the scan (else **stale**), take the lock, scratch space | read-only; re-taking our own lock is fine |
 | fetch | io | `rsync --partial --inplace --bwlimit` source → `scratch/shrink-<id>/in.<ext>`, size check | rsync resumes |
 | encode | cpu | `nice -n 10 ffmpeg … -progress pipe:1` from the frozen plan → `out.<ext>` | starts clean (encoders can't resume) |
 | verify | cpu | duration ±1s, streams = plan, full decode (`-xerror -f null`), gain ≥ minimum (else **no_gain**) | read-only |
-| return | io | rsync → `tmp/shrink-<id>.<ext>.part`, size check, `mv` to `shrink-<id>.<ext>`, scratch removed | overwrites its own temp file |
+| return | io | `dd oflag=direct` → `tmp/shrink-<id>.<ext>.part` (direct I/O: progress = bytes on the server, no silent drain at the end), size check, 8 sampled 4 MB slices compared, `mv` to `shrink-<id>.<ext>`, scratch (and a replace's upload) removed | resumes the `.part` at a block boundary |
 | recheck | default | library file = snapshot (else **stale**), result present, lock still ours | read-only |
 | untrack | default | Radarr `DELETE /api/v3/movie/{id}?deleteFiles=false&addImportExclusion=true`; Sonarr `PUT /api/v3/episode/monitor {episodeIds, monitored:false}` | 404 = done |
 | swap | default | snapshot check again, then `mv -f` result → library path (same filesystem = atomic rename) | result gone + new file in place = done |
-| release | default | qBittorrent `POST /api/v2/torrents/delete hashes=…&deleteFiles=true` | hash gone = done |
+| release | default | the linked torrent only if `find -inum` proves it holds the old inode, else the torrent that does (looked up by inode); torrents without files are never candidates; then `POST /api/v2/torrents/delete hashes=…&deleteFiles=true` | deleted hash recorded; gone = done |
 | refresh | default | Jellyfin `POST /Library/Media/Updated` with the path as Jellyfin sees it | harmless to repeat |
 | audit | default | new size and inode, 1 link, not in Radarr / episodes unmonitored, torrent gone; updates the library row; releases the lock | read-only → **sound ✓** or "done, see audit" |
 
@@ -325,6 +335,12 @@ unless the **auto-swap** setting is on.
 - **Swap comes before release.** If release fails, the library is already correct and only the torrent is left.
 - **Cancel** is possible until `recheck`; it removes scratch, the result and the lock. From `untrack` on, only Retry.
 - **Safety rail:** `release` refuses any torrent whose content path is inside (or contains) a library root.
+- **Replace names:** with "Rename like Radarr would" (default on), the quality part of the name follows the new file,
+  using Radarr/Sonarr's naming settings and their `/api/v3/parse` on both names (`Dune (1984) Remux-1080p` → `Dune (1984) Bluray-1080p`);
+  the title part is kept as Radarr wrote it. Subtitle files named after the old file are renamed with it.
+- **Service errors** go to `retry_on` (5 attempts, backoff); meanwhile the shrink is queued with "retrying automatically".
+- **Status shown is the real one:** queued rows say how many are ahead in their lane; a running step whose updates stop shows
+  "no progress for …" instead of its last speed/ETA; a requested scan or health run shows as waiting for the worker.
 - **Season packs:** deleting the torrent stops seeding the other episodes in it; their library copies stay.
 - **Missing links** (no torrent, not in Radarr, integration off) are shown in preflight; those stages are skipped
   with a note in the timeline instead of failing.
@@ -372,7 +388,7 @@ media_files    path(uniq) library(movie|show) size inode nlink mtime container s
                torrent_hash torrent_name requested_by requested_at matched_at          # qBittorrent/Seerr
 operations     user_id preset_id settings(json) media_file_ids(json) status(draft|confirmed) match_result(json)
 shrinks        operation_id media_file_id tracks(json, frozen plan) estimate_bytes output_bytes
-               stage status progress eta_seconds detail error worker_host snapshot(json)
+               stage status progress eta_seconds detail error worker_host snapshot(json) replacement_path
                started_at finished_at
                UNIQUE(media_file_id) WHERE status IN (queued,running,waiting_storage,needs_attention,ready)
 shrink_events  shrink_id stage level message created_at             # timeline

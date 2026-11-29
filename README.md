@@ -21,6 +21,12 @@ Library → select → Plan shrink (read-only preflight) → Start
   Swap in:  recheck → untrack → swap → release → refresh → audit   → sound ✓
 ```
 
+**Replace** (have a smaller copy on your computer?): select one file in the Library → **Replace…** next to
+*Plan shrink* (or hover → *replace…*, or `r`), pick the file. Another container (`.mp4` → `.mkv`) is fine: the file is
+renamed, and Jellyfin will probably see it as a new item. It uploads in resumable chunks, the
+worker checks it and shows old vs new, and **Swap in** runs the same apply phase as a shrink.
+Both processes, with diagrams: [docs/PIPELINE.md](docs/PIPELINE.md).
+
 | You see | Meaning |
 |---|---|
 | **Ready to swap** | Verified result waiting. **Swap in** (or "Swap all") applies it; turn on *auto-swap* in Settings to skip this. |

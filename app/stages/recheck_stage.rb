@@ -1,5 +1,3 @@
-# Last look before the point of no return: the library file is exactly what was shrunk,
-# the verified result is still there, and this machine still holds the lock.
 class RecheckStage < Stage
   def call
     current = stat(shrink.source_path) or raise Stale, "The library file is gone; nothing was changed."
@@ -11,5 +9,9 @@ class RecheckStage < Stage
 
     _, owner = Probe.run("cat", File.join(shrink.lock_dir, "owner"), timeout: 30)
     raise Failure, "This machine no longer holds the lock (#{owner.presence || 'none'})." unless owner.strip == shrink.lock_owner
+
+    return unless shrink.replace?
+    shrink.update!(snapshot: shrink.snapshot.merge("target_name" => ArrNaming.target_name(shrink))) unless shrink.snapshot.key?("target_name")
+    raise Failure, "#{shrink.target_path} already exists in the library; nothing was changed." if shrink.renames? && stat(shrink.target_path)
   end
 end

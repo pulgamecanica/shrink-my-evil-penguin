@@ -1,4 +1,3 @@
-# Checks the source is still the file that was planned, takes the cross-machine lock, and checks space.
 class PreflightStage < Stage
   def call
     current = stat(shrink.source_path) or raise Stale, "The file is gone (renamed or deleted since the scan)."
@@ -6,8 +5,10 @@ class PreflightStage < Stage
     file = shrink.media_file
     raise Stale, "The file changed since the scan (Radarr/Sonarr may have replaced it). Rescan and plan again." if inode != file.inode || size != file.size
 
-    shrink.update!(snapshot: { "inode" => inode, "size" => size, "mtime" => mtime })
+    shrink.update!(snapshot: { "inode" => inode, "size" => size, "mtime" => mtime, "path" => shrink.source_path })
     lock!
+    return check_upload if shrink.replace?
+
     need = (size * 1.2).round + Config.get(:scratch_min_free_gb) * 1_000_000_000
     FileUtils.mkdir_p(shrink.work_dir)
     if free_bytes(shrink.work_dir) < need
@@ -16,7 +17,11 @@ class PreflightStage < Stage
   end
 
   private
-    # mkdir is atomic, also over NFS: the first machine to create the lock owns the file until it's done.
+    def check_upload
+      raise Failure, "The uploaded file is gone (#{shrink.replacement_path}); upload it again." unless File.exist?(shrink.replacement_path)
+      raise Failure, "#{shrink.target_path} already exists in the library; remove one of the two first." if shrink.renames? && stat(shrink.target_path)
+    end
+
     def lock!
       FileUtils.mkdir_p(File.dirname(shrink.lock_dir)) rescue nil
       ok, _ = Probe.run("mkdir", shrink.lock_dir, timeout: 30)

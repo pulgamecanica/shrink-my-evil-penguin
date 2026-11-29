@@ -6,6 +6,7 @@ class ShrinkPipelineTest < ActiveJob::TestCase
     skip "ffmpeg/rsync not installed" unless %w[ffmpeg rsync].all? { system("which #{_1}", out: File::NULL) }
     @root = Dir.mktmpdir("smep-pipeline")
     Config.set(:movie_libraries, "#{@root}/data/movies")
+    Config.set(:show_libraries, "#{@root}/data/shows")
     Config.set(:tmp_dir, "#{@root}/data/.smep/tmp")
     Config.set(:scratch_dir, "#{@root}/scratch")
     Config.set(:scratch_min_free_gb, 0)

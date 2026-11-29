@@ -1,0 +1,41 @@
+<%= render "shared/page_header", title: "Replace #{@file.name}", subtitle: @file.path do %>
+  <%= link_to "Library", browse_path(path: File.dirname(@file.path)), class: "btn btn-ghost btn-sm" %>
+<% end %>
+
+<section class="card bg-base-100 shadow-sm max-w-3xl">
+  <%= form_with url: replacements_path, class: "card-body gap-4",
+        data: { controller: "upload", upload_url_value: uploads_replacements_path(media_file_id: @file.id), upload_ext_value: File.extname(@file.path).delete("."), upload_extensions_value: MediaFile::EXTENSIONS } do %>
+    <%= hidden_field_tag :media_file_id, @file.id %>
+    <%= hidden_field_tag :token, nil, data: { upload_target: "token" } %>
+    <%= hidden_field_tag :name, nil, data: { upload_target: "name" } %>
+    <%= hidden_field_tag :size, nil, data: { upload_target: "size" } %>
+    <p class="text-sm">
+      Now: <strong class="font-mono"><%= number_to_human_size(@file.size, precision: 3) %></strong>
+      · <%= [ @file.video_codec, @file.resolution ].compact.join(" ") %> · audio <%= @file.audio_langs.join(", ").presence || "none" %>
+      · <%= pluralize(@file.subtitle_count, "subtitle") %>
+    </p>
+    <fieldset class="fieldset">
+      <legend class="fieldset-legend">New file, from this computer</legend>
+      <input type="file" accept="<%= MediaFile::EXTENSIONS.map { ".#{_1}" }.join(",") %>" class="file-input w-full"
+             data-upload-target="input" data-action="change->upload#start">
+      <p class="label whitespace-normal">Any video file. If the upload stops, pick the same file again: it resumes.</p>
+    </fieldset>
+    <label class="label whitespace-normal text-sm">
+      <%= hidden_field_tag :rename, "0", id: nil %>
+      <%= check_box_tag :rename, "1", true, class: "checkbox checkbox-sm" %>
+      Rename like Radarr/Sonarr would: the quality in the name follows the new file
+      (e.g. <span class="font-mono">… Remux-1080p</span> → <span class="font-mono">… Bluray-1080p</span>). The old-vs-new table shows the name before you swap.
+    </label>
+    <div role="alert" class="alert alert-warning alert-soft text-sm" data-upload-target="renameWarning" hidden></div>
+    <div class="flex flex-wrap items-center gap-3 text-xs" data-upload-target="bar" hidden>
+      <progress class="progress progress-primary w-64" value="0" max="100" data-upload-target="progress"></progress>
+      <span class="font-mono" data-upload-target="status"></span>
+    </div>
+    <div role="alert" class="alert alert-error alert-soft text-sm" data-upload-target="error" hidden></div>
+    <p class="text-xs opacity-70">
+      Once uploaded, the worker reads the new file all the way through, copies it to the media disk and shows old vs new.
+      Nothing changes until you press <strong>Swap in</strong>: then, as with a shrink, the title leaves Radarr/Sonarr,
+      the new file takes the same path (Jellyfin keeps watch history) and the old torrent is deleted with its files.
+    </p>
+  <% end %>
+</section>

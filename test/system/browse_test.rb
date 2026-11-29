@@ -15,16 +15,16 @@ class BrowseTest < ApplicationSystemTestCase
     assert_text "Big (2001)"
     page.execute_script("localStorage.clear()")
 
-    press(:space)                     # cursor starts on the biggest row
+    press(:space)
     assert_text "1 file selected"
     press("j", :space)
     assert_text "2 files selected"
     press(:escape)
     assert_no_text "selected ·"
 
-    press("k", :enter)                # back to the top row, open it
+    press("k", :enter)
     assert_current_path browse_path(path: "/data/movies/Big (2001)")
-    assert_text "Big (2001).mkv" # wait for the folder to render before the next key
+    assert_text "Big (2001).mkv"
     press(:backspace)
     assert_current_path browse_path(path: "/data/movies")
 
@@ -40,5 +40,19 @@ class BrowseTest < ApplicationSystemTestCase
     assert_text "1 file selected"
     click_on "All libraries"
     assert_text "1 file selected"
+  end
+
+  test "replace from the tray only with exactly one file selected" do
+    visit browse_path(path: "/data/movies")
+    assert_text "Big (2001)"
+    page.execute_script("localStorage.clear()")
+    press(:space, "j", :space)
+    assert_text "2 files selected"
+    assert_selector "a.btn-disabled", text: "Replace…"
+
+    press(:space)
+    assert_text "1 file selected"
+    click_on "Replace…"
+    assert_text "Replace Big (2001).mkv"
   end
 end

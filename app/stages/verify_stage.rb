@@ -1,5 +1,3 @@
-# Checks the result before anything else happens: duration, the planned streams, a full decode,
-# and that it's actually smaller. Nothing has been changed yet, so a failure costs nothing.
 class VerifyStage < Stage
   def call
     out = shrink.output_path
@@ -15,8 +13,7 @@ class VerifyStage < Stage
     found = probe["streams"].map { _1["codec_type"] }.tally
     raise Failure, "Streams differ from the plan: #{found} vs #{planned}." unless planned == found
 
-    ffmpeg([ "nice", "-n", "10", "ffmpeg", "-v", "error", "-xerror", "-nostdin", "-progress", "pipe:1", "-nostats",
-             "-i", out, "-map", "0:v:0", "-map", "0:a?", "-f", "null", "-" ], "verify (full decode)")
+    decode!(out, "verify")
 
     size = File.size(out)
     shrink.update!(output_bytes: size)

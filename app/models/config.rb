@@ -1,6 +1,3 @@
-# System settings (SPEC §5.2). One lookup order everywhere:
-#   ENV["SMEP_<KEY>"]  →  settings row  →  DEFAULTS
-# Nothing else in the app needs to know where a value came from.
 module Config
   DEFAULTS = {
     movie_libraries: [ "/data/movies" ],
@@ -21,7 +18,6 @@ module Config
     auto_swap: false
   }.freeze
 
-  # Read once at boot by Solid Queue (config/queue.yml), so it can't live in the database.
   ENV_ONLY = %i[encode_slots].freeze
 
   HINTS = {
@@ -36,7 +32,7 @@ module Config
     jellyfin_path_prefix: "How Jellyfin sees the /data folder.",
     encode_slots: "Encodes at the same time. Env only (SMEP_ENCODE_SLOTS); restart the worker to apply.",
     encoder_threads: "Threads per encode.",
-    transfer_bwlimit_mbps: "Bandwidth limit for copies to and from the media server (MB/s).",
+    transfer_bwlimit_mbps: "Bandwidth limit for copies from the media server (MB/s). Copies to it are written straight to the server, at the network's own speed.",
     data_max_use_pct: "Never fill the media disk past this.",
     scratch_min_free_gb: "Minimum free space on the scratch disk before fetching.",
     scan_interval_hours: "How often the library is rescanned.",

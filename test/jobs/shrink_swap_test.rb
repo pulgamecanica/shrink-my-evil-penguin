@@ -1,11 +1,11 @@
 require "test_helper"
 
-# Phase 2 on real files with stubbed services: untrack → swap → release → refresh → audit.
 class ShrinkSwapTest < ActiveJob::TestCase
   setup do
     skip "ffmpeg/rsync not installed" unless %w[ffmpeg rsync].all? { system("which #{_1}", out: File::NULL) }
     @root = Dir.mktmpdir("smep-swap")
     Config.set(:movie_libraries, "#{@root}/data/movies")
+    Config.set(:show_libraries, "#{@root}/data/shows")
     Config.set(:sentinel, "#{@root}/data/.smep-sentinel")
     Config.set(:tmp_dir, "#{@root}/data/.smep/tmp")
     Config.set(:scratch_dir, "#{@root}/scratch")
@@ -84,6 +84,7 @@ class ShrinkSwapTest < ActiveJob::TestCase
 
   test "a torrent whose files are inside the library is never deleted" do
     stub_services(content_path: "#{@root}/data/movies/Tiny (2020)")
+    File.link(@movie, "#{@root}/data/movies/Tiny (2020)/sample.mkv")
     perform_enqueued_jobs { @shrink.swap! }
     @shrink.reload
     assert_equal "needs_attention", @shrink.status
@@ -100,5 +101,23 @@ class ShrinkSwapTest < ActiveJob::TestCase
     operation = Operation.create!(user: users(:admin), media_file_ids: [ @file.id ]).tap { _1.use_preset(presets(:quick), "min_gain_pct" => 0); _1.save! }
     perform_enqueued_jobs { operation.start! }
     assert_equal "done", operation.shrinks.sole.status, operation.shrinks.sole.error
+  end
+
+  test "a wrong torrent link (a torrent without files) is not acted on: the torrent holding the old file is found and deleted" do
+    stub_services
+    @file.update!(torrent_hash: "bad", torrent_name: "Rooted S02E02")
+    stub_request(:get, "http://qbit/api/v2/torrents/info?hashes=abc").to_return(body: "[]")
+    stub_request(:get, "http://qbit/api/v2/torrents/info?hashes=bad").to_return(body: [ { hash: "bad", name: "Rooted S02E02", content_path: "" } ].to_json)
+    stub_request(:get, "http://qbit/api/v2/torrents/info").to_return(body: [
+      { hash: "bad", name: "Rooted S02E02", content_path: "", category: "sonarr" },
+      { hash: "abc", name: "Tiny.2020", content_path: @torrent_dir, category: "radarr" } ].to_json)
+    perform_enqueued_jobs { @shrink.swap! }
+
+    @shrink.reload
+    assert_equal "done", @shrink.status, @shrink.error
+    assert_nil @shrink.error, "audit is sound"
+    assert_requested @qbit_delete
+    assert_not File.exist?(@torrent_copy), "the space is free"
+    assert_match "doesn't hold this file", @shrink.events.map(&:message).join("\n")
   end
 end

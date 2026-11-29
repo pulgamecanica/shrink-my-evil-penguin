@@ -14,17 +14,31 @@
       </div>
     </div>
     <div class="flex items-center gap-3 text-sm">
-      <% if @scan["state"] == "running" %>
+      <% busy = @scan["state"].in?(%w[queued running matching]) %>
+      <% case @scan["state"] %>
+      <% when "queued" %>
+        <span class="opacity-70" data-controller="freshness" data-freshness-since-value="<%= @scan["queued_at"] %>" data-freshness-after-value="120">
+          <span class="loading loading-dots loading-xs"></span> Scan queued, waiting for the worker
+          (<span data-controller="elapsed" data-elapsed-since-value="<%= @scan["queued_at"] %>"></span>)
+          <span data-freshness-target="stale" hidden>· <%= link_to "is the worker running?", health_path, class: "link" %></span>
+        </span>
+      <% when "running" %>
         <span class="opacity-70">Scanning <%= @scan["done"] %>/<%= @scan["total"] %></span>
         <progress class="progress progress-primary w-32" value="<%= @scan["done"] %>" max="<%= [ @scan["total"].to_i, 1 ].max %>"></progress>
-      <% elsif @scan["finished"] %>
-        <span class="opacity-60">Scanned <%= time_ago_in_words(Time.iso8601(@scan["finished"])) %> ago</span>
+      <% when "matching" %>
+        <span class="opacity-70"><span class="loading loading-dots loading-xs"></span> Linking to Radarr, Sonarr, qBittorrent and Seerr…</span>
+      <% else %>
+        <% if @scan["finished"] %><span class="opacity-60">Scanned <%= time_ago_in_words(Time.iso8601(@scan["finished"])) %> ago</span><% end %>
+        <% if @scan["skipped"] %>
+          <%= link_to "scan skipped: #{@scan["skipped"]}", health_path, class: "badge badge-warning badge-soft" %>
+        <% elsif @scan["error"] %>
+          <span class="badge badge-error badge-soft" title="<%= @scan["error"] %>">last scan failed</span>
+        <% end %>
       <% end %>
-      <% if @scan["error"] %><span class="badge badge-error badge-soft" title="<%= @scan["error"] %>">last scan failed</span><% end %>
       <% @match.except("finished").reject { _2.in?(%w[ok skipped]) }.each do |kind, error| %>
         <span class="badge badge-warning badge-soft" title="<%= error %>"><%= Integration::KINDS.dig(kind, :name) %>: not matched</span>
       <% end %>
-      <%= button_to rescan_browse_path, class: "btn btn-sm", disabled: @scan["state"] == "running" do %><%= icon "refresh-cw" %> Rescan<% end %>
+      <%= button_to rescan_browse_path, class: "btn btn-sm", disabled: busy do %><%= icon "refresh-cw" %> Rescan<% end %>
     </div>
   </div>
 
@@ -45,8 +59,8 @@
           <% max = @nodes.map(&:size).max.to_f %>
           <% @nodes.each do |node| %>
             <tr data-browse-target="row" data-entries="<%= node.entries.to_json %>"
-                <% if node.folder? %>data-href="<%= browse_path(path: node.path) %>"<% end %>
-                class="hover:bg-base-200 cursor-default">
+                <% if node.folder? %>data-href="<%= browse_path(path: node.path) %>"<% else %>data-replace-href="<%= new_replacement_path(media_file_id: node.file.id) %>"<% end %>
+                class="group hover:bg-base-200 cursor-default">
               <td><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" data-action="change->browse#toggleRow" tabindex="-1"></td>
               <td class="max-w-md">
                 <% if node.folder? %>
@@ -54,6 +68,7 @@
                   <span class="text-xs opacity-50"><%= pluralize(node.count, "file") %></span>
                 <% else %>
                   <span class="break-words"><%= node.name %></span>
+                  <%= link_to "replace…", new_replacement_path(media_file_id: node.file.id), class: "link text-xs opacity-0 group-hover:opacity-60 focus:opacity-60", title: "Replace with a file from this computer (r)" %>
                   <% if (active = @shrinks[node.file.id]) %>
                     <%= link_to ShrinksHelper::STATUS.fetch(active.last).first, shrink_path(active.first), class: "badge badge-xs badge-info badge-soft" %>
                   <% end %>
@@ -98,7 +113,7 @@
     <p class="text-xs opacity-60">
       <kbd class="kbd kbd-xs">↑</kbd><kbd class="kbd kbd-xs">↓</kbd> or <kbd class="kbd kbd-xs">j</kbd><kbd class="kbd kbd-xs">k</kbd> move ·
       <kbd class="kbd kbd-xs">space</kbd> select · <kbd class="kbd kbd-xs">enter</kbd> open ·
-      <kbd class="kbd kbd-xs">backspace</kbd> up · <kbd class="kbd kbd-xs">esc</kbd> clear selection · <kbd class="kbd kbd-xs">p</kbd> plan.
+      <kbd class="kbd kbd-xs">backspace</kbd> up · <kbd class="kbd kbd-xs">esc</kbd> clear selection · <kbd class="kbd kbd-xs">p</kbd> plan · <kbd class="kbd kbd-xs">r</kbd> replace with a download.
       Audio: green kept, amber removed by your default preset, <strong>bold</strong> = original language.
       Logos: Radarr/Sonarr tracks it, qBittorrent torrent found (faded = no match; that step will be skipped).
     </p>
@@ -110,6 +125,7 @@
         <span><strong data-browse-target="count"></strong> selected · <span class="font-mono" data-browse-target="total"></span></span>
         <div class="flex gap-2">
           <button class="btn btn-ghost btn-sm" data-action="browse#clear">Clear</button>
+          <%= link_to "Replace…", new_replacement_path, class: "btn btn-sm", data: { browse_target: "replace", url: new_replacement_path } %>
           <%= form_with url: operations_path, data: { action: "submit->browse#fillSelection" } do %>
             <%= hidden_field_tag :media_file_ids, "", data: { browse_target: "ids" } %>
             <button class="btn btn-primary btn-sm">Plan shrink →</button>

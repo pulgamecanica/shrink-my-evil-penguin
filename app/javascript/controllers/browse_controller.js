@@ -1,13 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
 
-const visit = (url) => window.Turbo.visit(url) // turbo-rails exposes Turbo globally
+const visit = (url) => window.Turbo.visit(url)
 
-// ncdu-style keyboard navigation + a selection that survives moving between folders (localStorage).
-// Each row carries data-entries = [[mediaFileId, bytes], ...] for everything beneath it.
 const KEY = "smep:selection"
 
 export default class extends Controller {
-  static targets = ["row", "tray", "count", "total", "ids"]
+  static targets = ["row", "tray", "count", "total", "ids", "replace"]
   static values = { parentUrl: String }
 
   connect() {
@@ -35,6 +33,7 @@ export default class extends Controller {
       ArrowRight: () => row?.dataset.href && visit(row.dataset.href), l: () => row?.dataset.href && visit(row.dataset.href),
       Backspace: () => visit(this.parentUrlValue), ArrowLeft: () => visit(this.parentUrlValue), h: () => visit(this.parentUrlValue),
       Escape: () => this.clear(),
+      r: () => row?.dataset.replaceHref && visit(row.dataset.replaceHref),
       p: () => Object.keys(this.selection).length && this.idsTarget.form.requestSubmit()
     }
     if (!actions[event.key]) return
@@ -93,6 +92,12 @@ export default class extends Controller {
     this.trayTarget.hidden = sizes.length === 0
     this.countTarget.textContent = `${sizes.length} file${sizes.length === 1 ? "" : "s"}`
     this.totalTarget.textContent = humanSize(sizes.reduce((sum, size) => sum + size, 0))
+    const ids = Object.keys(selection)
+    const one = ids.length === 1
+    this.replaceTarget.classList.toggle("btn-disabled", !one)
+    this.replaceTarget.title = one ? "Replace it with a file you downloaded" : "Select exactly one file to replace"
+    if (one) this.replaceTarget.href = `${this.replaceTarget.dataset.url}?media_file_id=${ids[0]}`
+    else this.replaceTarget.removeAttribute("href")
   }
 }
 

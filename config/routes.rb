@@ -23,6 +23,12 @@ Rails.application.routes.draw do
     end
     post :swap_all, on: :collection
   end
+  resources :replacements, only: %i[new create] do
+    collection do
+      post :uploads
+      patch "uploads/:token", action: :upload, as: :upload
+    end
+  end
   resources :presets, except: :show
 
   namespace :settings do

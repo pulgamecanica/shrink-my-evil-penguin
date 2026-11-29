@@ -1,7 +1,15 @@
 <%= turbo_stream_from :health %>
 <%= render "shared/page_header", title: "Health", subtitle: "Checks run every minute on the worker. Each failing check says how to fix it." do %>
   <%= status_badge HealthCheck.overall, "Overall: #{StatusHelper::LABELS.fetch(HealthCheck.overall)}" %>
-  <%= button_to run_health_path, class: "btn btn-sm" do %><%= icon "refresh-cw" %> Run now<% end %>
+  <%= button_to run_health_path, class: "btn btn-sm", disabled: @requested_at.present? do %><%= icon "refresh-cw" %> Run now<% end %>
+<% end %>
+<% if @requested_at %>
+  <p class="text-sm opacity-70" data-controller="freshness" data-freshness-since-value="<%= @requested_at.iso8601 %>" data-freshness-after-value="120">
+    <span class="loading loading-dots loading-xs"></span> Checks requested
+    <span data-controller="elapsed" data-elapsed-since-value="<%= @requested_at.iso8601 %>"></span> ago, waiting for the worker;
+    the results below are from the previous run.
+    <span data-freshness-target="stale" hidden>No answer yet: is the worker container running?</span>
+  </p>
 <% end %>
 
 <% Check::GROUPS.each do |group| %>

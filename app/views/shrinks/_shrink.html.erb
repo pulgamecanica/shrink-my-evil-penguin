@@ -5,6 +5,7 @@
     <div class="flex flex-wrap items-center gap-2">
       <%= link_to shrink.name, shrink_path(shrink), class: "link link-hover font-medium break-words min-w-0" %>
       <%= shrink_status_badge(shrink) %>
+      <% if shrink.replace? %><span class="badge badge-sm badge-ghost" title="Replace with <%= File.basename(shrink.replacement_path) %>">replace</span><% end %>
     </div>
     <ul class="steps steps-horizontal w-full max-w-xl text-xs">
       <% stages.each_with_index do |stage, i| %>
@@ -15,16 +16,25 @@
       <% end %>
     </ul>
     <% if shrink.status == "queued" %>
-      <p class="text-xs opacity-60">Waiting for a free <%= Shrink.lane(shrink.stage) %> slot.</p>
+      <% ahead = shrink.ahead_in_lane %>
+      <p class="text-xs opacity-60">
+        Waiting for a free <%= Shrink.lane(shrink.stage) %> slot<%= ahead.positive? ? ": #{ahead} ahead" : "" %>
+        · queued <span data-controller="elapsed" data-elapsed-since-value="<%= shrink.updated_at.iso8601 %>"></span> ago
+      </p>
     <% elsif shrink.running? && shrink.applying? %>
-      <p class="text-xs opacity-70"><span class="loading loading-dots loading-xs"></span> Applying: <%= shrink.stage %>… <span class="opacity-60">on <%= shrink.worker_host %></span></p>
+      <p class="text-xs opacity-70"><span class="loading loading-dots loading-xs"></span> Applying: <%= shrink.stage %>…
+        <span class="opacity-60">for <span data-controller="elapsed" data-elapsed-since-value="<%= (shrink.stage_started_at || shrink.updated_at).iso8601 %>"></span> on <%= shrink.worker_host %></span></p>
     <% elsif shrink.status.in?(%w[running waiting_storage]) %>
-      <div class="flex flex-wrap items-center gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-3 text-xs" data-controller="freshness"
+           data-freshness-since-value="<%= shrink.updated_at.iso8601 %>" data-freshness-after-value="<%= shrink.status == 'waiting_storage' ? 0 : 30 %>">
         <progress class="progress progress-primary w-56" value="<%= (shrink.progress * 100).round %>" max="100"></progress>
         <span class="font-mono"><%= (shrink.progress * 100).round %>%</span>
-        <% if shrink.detail %><span class="opacity-70"><%= shrink.detail %></span><% end %>
-        <% if shrink.eta_seconds %><span class="opacity-70">~<%= duration_words(shrink.eta_seconds) %> left</span><% end %>
-        <% if shrink.worker_host %><span class="opacity-50">on <%= shrink.worker_host %></span><% end %>
+        <span data-freshness-target="fresh">
+          <% if shrink.detail %><span class="opacity-70"><%= shrink.detail %></span><% end %>
+          <% if shrink.eta_seconds %><span class="opacity-70">~<%= duration_words(shrink.eta_seconds) %> left</span><% end %>
+        </span>
+        <span class="text-warning" data-freshness-target="stale" hidden>no progress for <span data-controller="elapsed" data-elapsed-since-value="<%= shrink.updated_at.iso8601 %>"></span></span>
+        <span class="opacity-50"><%= shrink.stage %> for <span data-controller="elapsed" data-elapsed-since-value="<%= (shrink.stage_started_at || shrink.updated_at).iso8601 %>"></span><%= " on #{shrink.worker_host}" if shrink.worker_host %></span>
       </div>
     <% end %>
     <% if shrink.error.present? %>
@@ -40,7 +50,7 @@
       <% end %>
       <% if shrink.status == "ready" %>
         <%= button_to "Swap in", swap_shrink_path(shrink), class: "btn btn-xs btn-primary",
-              data: { turbo_confirm: "Swap in #{shrink.name}? #{ShrinksHelper::SWAP_CONFIRM}" } %>
+              data: { turbo_confirm: "Swap in #{shrink.name}? #{ShrinksHelper::SWAP_CONFIRM}#{" It is renamed to #{File.basename(shrink.target_path)}: Jellyfin will probably see it as a new item." if shrink.renames?}" } %>
       <% end %>
       <% if shrink.cancellable? %>
         <%= button_to "Cancel", cancel_shrink_path(shrink), class: "btn btn-xs btn-ghost",

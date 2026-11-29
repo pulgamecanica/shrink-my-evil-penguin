@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_000000) do
   create_table "health_checks", force: :cascade do |t|
     t.string "key", null: false
     t.string "status", null: false
@@ -131,6 +131,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_010000) do
     t.datetime "finished_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "replacement_path"
     t.index ["media_file_id"], name: "index_shrinks_on_media_file_id"
     t.index ["media_file_id"], name: "index_shrinks_one_active_per_file", unique: true, where: "status IN ('queued', 'running', 'waiting_storage', 'needs_attention', 'ready')"
     t.index ["operation_id"], name: "index_shrinks_on_operation_id"

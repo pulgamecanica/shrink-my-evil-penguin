@@ -1,4 +1,3 @@
-# Checks the end state everywhere and records what (if anything) is left over. Never changes anything.
 class AuditStage < Stage
   def call
     issues = []
@@ -6,11 +5,13 @@ class AuditStage < Stage
     inode, size, mtime = stat(shrink.source_path)
     issues << "the library file has the wrong size" if size != shrink.output_bytes
     issues << "the library file is still the old one" if inode == shrink.snapshot["inode"]
+    issues << "the old file #{File.basename(shrink.old_path)} is still there" if shrink.renames? && stat(shrink.old_path)
     _, links = Probe.run("stat", "-c", "%h", shrink.source_path, timeout: 30)
     issues << "the library file still has #{links.strip} hardlinks" if links.to_i > 1
 
     issues.concat(arr_issues(file))
-    if file.torrent_hash && Integration.for(:qbittorrent).active? && Integration.for(:qbittorrent).client.torrent(file.torrent_hash)
+    released = shrink.snapshot["released_torrent"]
+    if released && Integration.for(:qbittorrent).active? && Integration.for(:qbittorrent).client.torrent(released)
       issues << "the torrent is still in qBittorrent"
     end
 
@@ -40,7 +41,6 @@ class AuditStage < Stage
       e.not_found? ? [] : [ "couldn't ask #{integration.name} (#{e.message})" ]
     end
 
-    # Keeps the Library page right without waiting for the next scan.
     def refresh_media_file(file, inode, size, mtime)
       ok, json = Probe.run("ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", shrink.source_path,
                            timeout: 120, stderr: false)
