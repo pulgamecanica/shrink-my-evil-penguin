@@ -1,10 +1,7 @@
 #!/bin/bash -e
 
-# The same image runs as `web` (rails server) and `worker` (bin/jobs).
 case " $* " in *" server "*) role=web ;; *) role=worker ;; esac
 
-# Secret key: from the environment if set; otherwise web creates it once on the storage volume
-# (noclobber = create-if-absent, so two containers can't race) and worker waits for it.
 if [ -z "$SECRET_KEY_BASE" ]; then
   key_file=/rails/storage/secret_key_base
   if [ "$role" = web ] && [ ! -s "$key_file" ]; then
@@ -14,7 +11,6 @@ if [ -z "$SECRET_KEY_BASE" ]; then
   export SECRET_KEY_BASE="$(cat "$key_file")"
 fi
 
-# Only web creates or migrates the databases; worker starts after web is healthy (compose.yaml).
 if [ "$role" = web ]; then
   ./bin/rails db:prepare
 fi

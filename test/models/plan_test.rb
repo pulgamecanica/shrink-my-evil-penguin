@@ -29,7 +29,7 @@ class PlanTest < ActiveSupport::TestCase
 
   test "B and T language codes match (ger = deu)" do
     p = plan([ stream("video", "h264"), stream("audio", "aac", lang: "ger", channels: 2, bit_rate: "96000") ], keep_langs: %w[deu])
-    assert_equal :copy, p.tracks[1].action # small AAC is copied, not re-encoded
+    assert_equal :copy, p.tracks[1].action
   end
 
   test "untagged audio only: keeps the first track and says so" do

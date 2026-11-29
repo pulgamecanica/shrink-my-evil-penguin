@@ -1,8 +1,7 @@
-# ncdu-style view of media_files: the children of a folder, with sizes summed over everything beneath.
 class LibraryTree
   Node = Data.define(:name, :path, :size, :count, :seeding, :tracked, :torrents, :requesters, :file, :sample, :entries) do
     def folder? = file.nil?
-    def info = file || sample # a movie folder holding one file shows that file's details
+    def info = file || sample
   end
 
   def self.roots

@@ -1,5 +1,3 @@
-# Preflight re-check: matches the selected files again so the report shows today's state,
-# including anything the last scan couldn't link.
 class MatchOperationJob < ApplicationJob
   queue_as :default
   discard_on ActiveJob::DeserializationError

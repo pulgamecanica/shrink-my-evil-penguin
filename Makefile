@@ -1,12 +1,8 @@
-# ShrinkMyEvilPenguin: everyday commands. `make` lists them.
-# Every target is a thin wrapper; the real commands are visible here.
-
 .DEFAULT_GOAL := help
 .PHONY: help ruby setup dev console scan health shrinks test test-system lint security check \
         image up down logs release nfs-server nfs-prod nfs-dev
 
 IMAGE ?= ghcr.io/pulgamecanica/shrink-my-evil-penguin
-# Media server (NFS server) and production worker, as reachable over ssh.
 YOGA  ?= yoga
 MINI  ?= mini
 
@@ -74,7 +70,7 @@ release: ## Tag and push vX.Y.Z; CI publishes the image (make release VERSION=0.
 	git tag -a "v$(VERSION)" -m "v$(VERSION)"
 	git push origin "v$(VERSION)"
 
-##@ NFS (SPEC §3; each step is safe to re-run)
+##@ NFS
 nfs-server: ## On the media server: export /srv/data/media
 	scp -q script/setup/nfs.sh $(YOGA):smep-nfs.sh
 	ssh -t $(YOGA) 'sudo bash ~/smep-nfs.sh server'

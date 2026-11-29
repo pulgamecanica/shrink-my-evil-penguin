@@ -1,4 +1,3 @@
-# Encoding profiles (SPEC §7). Constants: presets pick one and may override crf/encoder_preset.
 module Profile
   ALL = {
     "tracks-only" => { name: "Tracks only", video: :copy, note: "Drops tracks and metadata. No re-encode; minutes per file." },

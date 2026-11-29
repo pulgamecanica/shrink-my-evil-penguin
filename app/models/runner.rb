@@ -1,6 +1,3 @@
-# Runs a long command (rsync, ffmpeg) and yields its output line by line ("\r" counts as a line end,
-# so progress meters come through). Kills the whole process group when it prints nothing for
-# idle_timeout (a hung NFS mount) or when cancelled.call turns true.
 module Runner
   Failed = Class.new(StandardError)
   Cancelled = Class.new(StandardError)
@@ -17,7 +14,7 @@ module Runner
     loop do
       if reader.wait_readable(1)
         chunk = reader.read_nonblock(65_536, exception: false)
-        break if chunk.nil? # EOF: the command exited
+        break if chunk.nil?
         next if chunk == :wait_readable
 
         log&.write(chunk)
@@ -47,7 +44,7 @@ module Runner
 
   def kill(pid)
     Process.kill("KILL", -pid) rescue nil
-    Process.detach(pid) # don't wait: a process stuck on NFS may never exit
+    Process.detach(pid)
     true
   end
 end

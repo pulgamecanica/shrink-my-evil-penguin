@@ -1,4 +1,3 @@
-# One key/value row. System settings go through Config; this class only stores them.
 class Setting < ApplicationRecord
   validates :key, presence: true, uniqueness: true
 

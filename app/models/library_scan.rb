@@ -1,8 +1,6 @@
-# Walks the libraries and keeps media_files in sync (SPEC §10). Only files whose inode, size or mtime
-# changed are probed again, so a rescan is cheap. Progress lives in Setting[:scan] for the Browse page.
 class LibraryScan
   FIND_FORMAT = "%i\t%n\t%s\t%T@\t%p\n"
-  PROBE_THREADS = 6 # ffprobe mostly waits on the network
+  PROBE_THREADS = 6
 
   def run
     started = Time.current
@@ -44,7 +42,6 @@ class LibraryScan
       end
     end
 
-    # → [file, needs_probe]
     def prepare(file, entry)
       changed = file.new_record? || [ file.inode, file.size, file.mtime.to_f.round ] != [ entry[:inode], entry[:size], entry[:mtime].to_f.round ]
       file.assign_attributes(entry.merge(container: File.extname(entry[:path]).delete(".").downcase, scanned_at: Time.current))

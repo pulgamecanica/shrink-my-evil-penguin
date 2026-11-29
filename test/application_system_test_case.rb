@@ -7,8 +7,6 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   KEY_NAMES = { space: " ", escape: "Escape", enter: "Enter", backspace: "Backspace", up: "ArrowUp", down: "ArrowDown" }.freeze
 
-  # Dispatches keydown events the way a key press reaches the page. (ChromeDriver's own key actions
-  # drop keystrokes at random in headless mode, which made these tests flaky.)
   def press(*keys)
     keys.each do |key|
       page.execute_script("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: arguments[0], bubbles: true, cancelable: true }))",

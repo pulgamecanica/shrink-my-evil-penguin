@@ -1,5 +1,3 @@
-# First run: the setup token unlocks creating the first account, which becomes the admin.
-# After that the admin walks through the settings pages (steps in OnboardingHelper) and finishes here.
 class OnboardingController < ApplicationController
   skip_before_action :redirect_to_onboarding
   allow_unauthenticated_access only: %i[show create]

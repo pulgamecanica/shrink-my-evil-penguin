@@ -26,7 +26,7 @@ class LibraryScanTest < ActiveSupport::TestCase
     assert_equal 240, movie.height
     assert_equal %w[eng deu], movie.audio_langs
     assert movie.seeding?
-    assert_equal 2, MediaFile.count # the poster is ignored
+    assert_equal 2, MediaFile.count
     assert_equal "idle", Setting[:scan]["state"]
 
     tree = LibraryTree.children(File.join(@root, "movies"))

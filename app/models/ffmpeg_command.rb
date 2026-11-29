@@ -1,6 +1,4 @@
-# Turns a shrink's frozen plan into ffmpeg arguments (SPEC §7).
 class FfmpegCommand
-  # libopus rejects ffmpeg's "5.1(side)"/"7.1(wide)" layouts that Blu-ray tracks often carry; normalise those two.
   OPUS_LAYOUTS = { 6 => "5.1", 8 => "7.1" }.freeze
 
   def initialize(shrink)

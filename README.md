@@ -38,7 +38,7 @@ Both processes, with diagrams: [docs/PIPELINE.md](docs/PIPELINE.md).
 
 ## Install (Coolify or plain Docker)
 
-1. **Storage** (SPEC §3): the media server exports the media folder over NFSv4; the worker host mounts it.
+1. **Storage** (SPEC section 3): the media server exports the media folder over NFSv4; the worker host mounts it.
    `make nfs-server` and `make nfs-prod` do it over ssh (`YOGA=…`, `MINI=…` to change the hosts).
 2. **Deploy** [`compose.yaml`](compose.yaml) as one Coolify *Docker Compose* resource (or `docker compose up -d`).
    Every variable is optional; see [`.env.example`](.env.example). Give it no public domain: LAN or Tailscale only.

@@ -14,6 +14,5 @@ class ApplicationController < ActionController::Base
       redirect_to root_path, alert: "Only admins can do that." unless Current.user&.admin?
     end
 
-    # The admin walks through the settings pages once after creating the account.
     def onboarding? = Current.user&.admin? && Setting[:onboarded_at].blank?
 end

@@ -1,10 +1,7 @@
-# Base class for one health check (SPEC §6). A check returns a Result and never raises:
-# run! turns timeouts and errors into a failed result and stores it in health_checks.
 class Check
   Result = Data.define(:status, :message, :fix, :details)
   GROUPS = %w[Storage System Integrations].freeze
 
-  # Order matters: StorageCheck runs before the checks that need storage.
   def self.all
     %w[StorageCheck NfsCheck MountCheck WritableCheck SameFilesystemCheck DataDiskCheck HardlinksCheck
        ScratchDiskCheck WorkerCheck FfmpegCheck ResourcesCheck].map { _1.constantize.new } +
@@ -39,7 +36,6 @@ class Check
     def data_root = File.dirname(Config.get(:sentinel))
     def libraries = Config.get(:movie_libraries) + Config.get(:show_libraries)
 
-    # "df -Pk" → { size:, used:, avail: } in bytes for the filesystem holding path
     def disk_usage(path)
       ok, out = Probe.run("df", "-Pk", path)
       return nil unless ok

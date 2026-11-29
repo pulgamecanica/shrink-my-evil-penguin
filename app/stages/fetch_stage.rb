@@ -1,4 +1,3 @@
-# Copies the source from the media server to the worker's fast disk (resumes a partial copy).
 class FetchStage < Stage
   def call
     FileUtils.mkdir_p(shrink.work_dir)

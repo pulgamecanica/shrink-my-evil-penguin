@@ -1,5 +1,3 @@
-# Latest result of each health check (SPEC §6). Written by the worker (and by the Test buttons);
-# the web UI only reads it.
 class HealthCheck < ApplicationRecord
   STATUSES = %w[ok warn fail skipped].freeze
   STALE_AFTER = 3.minutes
@@ -12,7 +10,6 @@ class HealthCheck < ApplicationRecord
     )
   end
 
-  # The worker writes its row on every run, so an old row means the worker is down.
   def self.worker_alive? = where(key: "worker").where(checked_at: STALE_AFTER.ago..).exists?
 
   def self.overall

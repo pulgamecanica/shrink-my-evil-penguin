@@ -26,8 +26,8 @@ class FfmpegCommandTest < ActiveSupport::TestCase
     assert_match "-disposition:s:0 forced", cmd
     assert_no_match "0:2", cmd
     assert_match "-map_metadata -1", cmd
-    assert_match "-metadata:s:1 title= ", cmd # re-encoded audio loses its old "DTS-HD MA" title
-    assert cmd.index("-map 0:1") < cmd.index("-map 0:3") # video, audio, then subtitles
+    assert_match "-metadata:s:1 title= ", cmd
+    assert cmd.index("-map 0:1") < cmd.index("-map 0:3")
   end
 
   test "MP4 text subtitles become mov_text; AV1 uses film grain" do

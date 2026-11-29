@@ -1,4 +1,3 @@
-# One video file in a library, as last seen by the scanner (SPEC §10).
 class MediaFile < ApplicationRecord
   EXTENSIONS = %w[mkv mp4 m4v avi m2ts ts mov webm wmv].freeze
 
@@ -18,7 +17,6 @@ class MediaFile < ApplicationRecord
 
   def audio_langs = audio.map { _1["lang"] }.uniq
 
-  # Fills the summary columns from ffprobe's JSON.
   def apply_probe(json)
     streams = json.fetch("streams", [])
     video = streams.find { _1["codec_type"] == "video" && _1.dig("disposition", "attached_pic").to_i.zero? }

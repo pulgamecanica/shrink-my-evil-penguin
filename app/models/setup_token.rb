@@ -1,5 +1,3 @@
-# Token required to create the first (admin) account. Derived from the secret key, so web and worker agree
-# without storing it anywhere; SMEP_SETUP_TOKEN overrides it.
 module SetupToken
   module_function
 

@@ -12,7 +12,6 @@ class ShrinksController < ApplicationController
   def show
   end
 
-  # A running stage notices within a few seconds and stops; the worker then removes scratch, the result and the lock.
   def cancel
     return redirect_to(@shrink, alert: "It can't be cancelled at this point; use Retry.") unless @shrink.cancellable?
 
@@ -33,7 +32,6 @@ class ShrinksController < ApplicationController
     redirect_back_or_to shrinks_path, notice: "Retrying #{@shrink.stage} for #{@shrink.name}."
   end
 
-  # The point of no return, confirmed by a person (unless auto-swap is on).
   def swap
     return redirect_back_or_to(shrinks_path, alert: "Only ready shrinks can be swapped in.") unless @shrink.swap!
 

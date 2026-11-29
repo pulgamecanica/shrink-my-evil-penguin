@@ -1,5 +1,3 @@
-# Named, reusable settings for an operation (SPEC §5.3). Values live in one JSON column;
-# SCHEMA gives each field its type and default, so forms and code read plain attributes.
 class Preset < ApplicationRecord
   SCHEMA = {
     keep_langs: [ :langs, %w[eng] ],
@@ -9,8 +7,8 @@ class Preset < ApplicationRecord
     drop_commentary: [ :boolean, true ],
     one_audio_per_lang: [ :boolean, true ],
     profile: [ :string, "hevc" ],
-    crf: [ :integer, nil ],             # nil = profile default
-    encoder_preset: [ :string, nil ],   # nil = profile default
+    crf: [ :integer, nil ],
+    encoder_preset: [ :string, nil ],
     opus_stereo_kbps: [ :integer, 128 ],
     opus_51_kbps: [ :integer, 256 ],
     opus_71_kbps: [ :integer, 384 ],

@@ -1,4 +1,3 @@
-# Radarr and Sonarr report paths as they see them; the worker must see the same paths (both mount /data).
 class ArrPathsCheck < Check
   def title = "Radarr/Sonarr paths visible"
   def group = "Integrations"

@@ -1,9 +1,6 @@
 require "net/http"
 
-# Small Net::HTTP wrapper shared by the service clients: base URL (with optional path prefix),
-# explicit timeouts, and one error class for anything that went wrong.
 class ApiClient
-  # status: the HTTP status when the service answered (404 lets callers treat "already gone" as done).
   class Error < StandardError
     attr_reader :status
 
@@ -26,7 +23,6 @@ class ApiClient
     @integration = integration
   end
 
-  # Returns the service version; raises Error when the URL, network or credentials are wrong.
   def test! = raise(NotImplementedError)
 
   private
@@ -60,7 +56,7 @@ class ApiClient
       raise Error.new(error_message(res), status: res.code.to_i) unless res.is_a?(Net::HTTPSuccess)
       res
     rescue *NETWORK_ERRORS => e
-      retry if req.is_a?(Net::HTTP::Get) && (attempts -= 1).positive? # one retry for a blip on reads
+      retry if req.is_a?(Net::HTTP::Get) && (attempts -= 1).positive?
       raise Error, "#{e.class.name.demodulize}: #{e.message}"
     end
 

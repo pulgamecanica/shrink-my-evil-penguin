@@ -18,7 +18,6 @@ class OperationsController < ApplicationController
     @siblings = @operation.torrent_siblings
   end
 
-  # Switching preset (or "reset") starts from that preset; otherwise the form's fields override it for this run.
   def update
     return redirect_to(@operation, alert: "This operation is already confirmed.") unless @operation.draft?
 

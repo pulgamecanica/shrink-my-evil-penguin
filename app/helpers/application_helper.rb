@@ -1,5 +1,5 @@
 module ApplicationHelper
-  ICONS = {} # name → svg markup, read once from app/assets/images/icons (Lucide, ISC)
+  ICONS = {}
 
   def icon(name, css = "size-4")
     svg = ICONS[name] ||= Rails.root.join("app/assets/images/icons/#{name}.svg").read.sub(/<!--.*?-->\s*/m, "")

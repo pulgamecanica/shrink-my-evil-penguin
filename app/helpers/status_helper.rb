@@ -1,5 +1,3 @@
-# ok | warn | fail | skipped (nil = never ran) → daisyUI classes. Used by cards, Health and the nav.
-# Class names are written out in full: Tailwind only generates classes it can find literally in the source.
 module StatusHelper
   DOT = { "ok" => "status-success", "warn" => "status-warning", "fail" => "status-error" }.freeze
   BADGE = { "ok" => "badge-success", "warn" => "badge-warning", "fail" => "badge-error" }.freeze
@@ -15,7 +13,6 @@ module StatusHelper
     end
   end
 
-  # Health row, with the worker shown as failing once its heartbeat is stale.
   def effective_status(check, row)
     return "fail" if check.key == "worker" && row && !HealthCheck.worker_alive?
     row&.status

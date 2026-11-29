@@ -20,7 +20,7 @@ class BrowseControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "📁 Big (2001)", "📁 Small (2002)" ], names
 
     get browse_path(path: "/data/movies/Big (2001)")
-    assert_select "span.badge", text: "rus" # amber: not in the default preset
+    assert_select "span.badge", text: "rus"
   end
 
   test "paths outside the libraries are refused" do

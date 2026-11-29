@@ -1,6 +1,5 @@
 require "test_helper"
 
-# Runs the real pipeline (rsync + ffmpeg) on a tiny generated movie in a temp "media disk".
 class ShrinkPipelineTest < ActiveJob::TestCase
   setup do
     skip "ffmpeg/rsync not installed" unless %w[ffmpeg rsync].all? { system("which #{_1}", out: File::NULL) }

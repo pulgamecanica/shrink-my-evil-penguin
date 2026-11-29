@@ -1,4 +1,3 @@
-# One per service; also what the "Test" button on an integration card runs.
 class IntegrationCheck < Check
   def initialize(kind) = @integration = Integration.for(kind)
 

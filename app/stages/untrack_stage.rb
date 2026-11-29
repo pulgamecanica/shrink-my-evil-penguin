@@ -1,5 +1,3 @@
-# Radarr: delete the movie (files kept, import exclusion added). Sonarr: unmonitor this file's episodes.
-# Done first, so neither can react to the file changing. Safe to repeat: "already gone" counts as done.
 class UntrackStage < Stage
   def call
     file = shrink.media_file

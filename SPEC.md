@@ -7,7 +7,7 @@ disk space actually comes back.
 Installed like any self-hosted app: deploy the compose file, open the page, **the first account becomes the admin**,
 then an onboarding wizard sets up integrations and settings, with defaults already filled in.
 
-Status: build steps 1–5 are built (see §13). Day-to-day commands: `make` (see README).
+Status: build steps 1–5 are built (see section 13). Day-to-day commands: `make` (see README).
 
 Image: `ghcr.io/pulgamecanica/shrink-my-evil-penguin` · env prefix: `SMEP_`
 
@@ -31,7 +31,7 @@ Image: `ghcr.io/pulgamecanica/shrink-my-evil-penguin` · env prefix: `SMEP_`
 - Music, ebooks, artwork. Downloading missing subtitles is Bazarr's job.
 - More than one worker machine. Splitting one file into chunks across machines.
 - A terminal UI.
-- Changing file paths (see §7, "same path"), except a replace that brings another container (§8).
+- Changing file paths (see section 7, "same path"), except a replace that brings another container (section 8).
 
 ---
 
@@ -123,7 +123,7 @@ In dev the "Tmp dir writable" check fails (read-only) and "Mount type" warns abo
 ## 4. Install and onboarding
 
 ### First run
-1. Deploy the compose file (§12). With no env set, the app boots.
+1. Deploy the compose file (section 12). With no env set, the app boots.
 2. **Zero users → the app is in setup mode.** Every page redirects to `/onboarding`.
 3. **Setup token:** on boot in setup mode, `web` prints
    `Setup: http://<host>:3000/onboarding?token=<24 chars>` to the container log (visible in Coolify).
@@ -247,7 +247,7 @@ because a `hard` NFS mount blocks forever when yoga is gone.
 | disk space | `/data` use < max, scratch free > min | new jobs |
 | ffmpeg | `ffmpeg -encoders` has `libx265`, `libsvtav1`, `libopus` | encode profiles |
 | resources | cgroup `cpu.max` / `memory.max`; warn if unlimited | warn only |
-| each integration | its test call (§5.1) | its stages (skipped) |
+| each integration | its test call (section 5.1) | its stages (skipped) |
 | paths agree | one Radarr movie path exists under `/data` | untrack (wrong mount mapping) |
 
 While **storage offline**: a red banner, I/O and encode jobs pause (they don't fail), and a retry every minute.
@@ -400,7 +400,7 @@ ffmpeg output goes to `storage/logs/shrinks/<id>.log`, readable from the UI.
 ```
 app/models/    config.rb (ENV → DB → DEFAULTS)  plan.rb (track plan, pure)  ffmpeg_command.rb (plan → ffmpeg args)
                library_scan.rb  library_match.rb  library_tree.rb  probe.rb (short commands)  runner.rb (long commands)
-               + the ActiveRecord models from §9, language.rb, profile.rb, setup_token.rb
+               + the ActiveRecord models from section 9, language.rb, profile.rb, setup_token.rb
 app/stages/    stage.rb + preflight fetch encode verify return recheck untrack swap release refresh audit
 app/checks/    check.rb + one small class per health check
 app/clients/   api_client.rb (Net::HTTP, timeouts, one retry on reads) arr radarr sonarr qbittorrent seerr jellyfin
@@ -451,7 +451,7 @@ Custom view code is a handful of partials and helpers (`status_helper.rb`, `brow
 - **Shrinks** `/shrinks`: Needs attention / Working / Ready to swap / Finished, with stage steps, live progress, speed
   and ETA (Turbo refresh broadcasts), Swap in / Swap all, Retry, Cancel. `/shrinks/:id`: timeline and log tail.
 - **Settings:** Integrations (cards, Test buttons), Storage & system, Users (admin only). **Presets** for everyone.
-- **Health** `/health`: the checks from §6. A dot in the nav shows the worst status.
+- **Health** `/health`: the checks from section 6. A dot in the nav shows the worst status.
 - **Mission Control Jobs** at `/admin/jobs` for the raw queue: `base_controller_class` set to the admin-only
   controller, its own HTTP basic auth disabled.
 - Icons: [Lucide](https://lucide.dev) inline SVG for UI, dashboard-icons for service logos.

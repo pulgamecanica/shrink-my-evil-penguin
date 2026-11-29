@@ -22,8 +22,8 @@ class Settings::UsersController < AdminController
   end
 
   def update
-    attrs = user_params.compact_blank # blank password = keep the current one
-    attrs[:admin] = true if @user == Current.user # can't remove your own admin rights
+    attrs = user_params.compact_blank
+    attrs[:admin] = true if @user == Current.user
     if @user.update(attrs)
       redirect_to settings_users_path, notice: "#{@user.email_address} updated."
     else

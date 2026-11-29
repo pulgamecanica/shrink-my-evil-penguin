@@ -1,4 +1,3 @@
-# The onboarding steps are the normal settings pages, in this order.
 module OnboardingHelper
   def onboarding_steps
     [

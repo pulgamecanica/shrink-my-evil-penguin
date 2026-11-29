@@ -1,5 +1,3 @@
-# What a shrink will do with each stream of one file (SPEC §7). Pure: reads the stored ffprobe JSON,
-# the original language and the operation's settings; touches nothing. Sizes are estimates.
 class Plan
   Track = Data.define(:index, :type, :codec, :lang, :title, :channels, :forced, :bytes, :action, :out_codec, :out_bytes, :reason) do
     def kept? = action != :drop
@@ -7,7 +5,6 @@ class Plan
 
   LOSSY_AUDIO = %w[aac ac3 eac3 opus mp3 vorbis].freeze
   TEXT_SUBS = %w[subrip ass ssa mov_text webvtt text].freeze
-  # Rough average bitrates (Mbit/s) of a film at the profile's default quality, by resolution.
   VIDEO_MBPS = { "hevc" => { 2160 => 16, 1080 => 6, 720 => 3, 0 => 1.5 },
                  "av1-grain" => { 2160 => 10, 1080 => 4, 720 => 2, 0 => 1 } }.freeze
   TARGET_CODEC = { "hevc" => "hevc", "av1-grain" => "av1" }.freeze
@@ -45,8 +42,6 @@ class Plan
 
     def bytes(s) = @sizes.fetch(s["index"], 0)
 
-    # MKV statistics tags when present, else bitrate × duration. Containers like m2ts often report neither
-    # for the video, so the main video gets whatever the file's other streams don't account for.
     def estimate_sizes(streams)
       sizes = streams.to_h do |s|
         exact = (s["tags"] || {}).find { |k, _| k.start_with?("NUMBER_OF_BYTES") }&.last
@@ -106,7 +101,6 @@ class Plan
       end
     end
 
-    # Cropped widescreen "1080p" is often 1920×800–1040, so classify by width or height, like MediaFile#resolution.
     def resolution_class(s)
       width, height = s["width"].to_i, s["height"].to_i
       if width > 2600 || height > 1200 then 2160
@@ -116,7 +110,6 @@ class Plan
       end
     end
 
-    # Best track first: more channels, then lossless, then higher bitrate.
     def audio_rank(s) = [ s["channels"].to_i, LOSSY_AUDIO.include?(s["codec_name"]) ? 0 : 1, bitrate(s) ]
 
     def audio_keep(s)

@@ -1,5 +1,3 @@
-# One external service (SPEC §5.1). Each field resolves ENV["SMEP_<KIND>_<FIELD>"] first, then the database.
-# Secrets are encrypted at rest; a row that can't be decrypted (lost secret key) reads as empty, never crashes.
 class Integration < ApplicationRecord
   KINDS = {
     "radarr" => { port: 7878, name: "Radarr", secrets: %w[api_key],
@@ -46,7 +44,6 @@ class Integration < ApplicationRecord
     @unreadable
   end
 
-  # Blank secret fields keep what is saved (secrets are never sent back to the browser).
   def assign_form(params)
     self.url = params[:url].to_s.strip if params.key?(:url) && !locked?("url")
     self.enabled = params[:enabled] unless params[:enabled].nil?
