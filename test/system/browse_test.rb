@@ -12,6 +12,7 @@ class BrowseTest < ApplicationSystemTestCase
 
   test "keyboard: open a library, select with space, plan with p" do
     visit browse_path(path: "/data/movies")
+    assert_selector "tbody tr.bg-base-300"
     assert_text "Big (2001)"
     page.execute_script("localStorage.clear()")
 
@@ -35,6 +36,7 @@ class BrowseTest < ApplicationSystemTestCase
 
   test "mouse: ticking a checkbox selects, and the selection survives moving between folders" do
     visit browse_path(path: "/data/movies")
+    assert_selector "tbody tr.bg-base-300"
     page.execute_script("localStorage.clear()")
     all("tbody input[type=checkbox]").last.click
     assert_text "1 file selected"
@@ -44,6 +46,7 @@ class BrowseTest < ApplicationSystemTestCase
 
   test "replace from the tray only with exactly one file selected" do
     visit browse_path(path: "/data/movies")
+    assert_selector "tbody tr.bg-base-300"
     assert_text "Big (2001)"
     page.execute_script("localStorage.clear()")
     press(:space, "j", :space)
@@ -52,7 +55,10 @@ class BrowseTest < ApplicationSystemTestCase
 
     press(:space)
     assert_text "1 file selected"
-    click_on "Replace…"
+    big = MediaFile.find_by!(path: "/data/movies/Big (2001)/Big (2001).mkv")
+    link = find("a:not(.btn-disabled)", text: "Replace…")
+    assert_equal new_replacement_path(media_file_id: big.id), URI(link[:href]).request_uri
+    visit link[:href]
     assert_text "Replace Big (2001).mkv"
   end
 end
