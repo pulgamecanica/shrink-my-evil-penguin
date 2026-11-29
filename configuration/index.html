@@ -791,18 +791,23 @@ Settings → Integrations. A service that isn't configured just skips its steps.
 </thead>
 <tbody>
 <tr>
+<td><code>MEDIA_ROOT</code></td>
+<td><code>/data</code></td>
+<td>where the worker sees the media disk (Radarr/Sonarr/qBittorrent's path); <strong>environment only</strong>. The paths below default to folders inside it</td>
+</tr>
+<tr>
 <td><code>MOVIE_LIBRARIES</code></td>
-<td><code>/data/movies</code></td>
+<td><code>&lt;media root&gt;/movies</code></td>
 <td>comma-separated folders, as the worker sees them</td>
 </tr>
 <tr>
 <td><code>SHOW_LIBRARIES</code></td>
-<td><code>/data/shows</code></td>
+<td><code>&lt;media root&gt;/shows</code></td>
 <td>same, for shows</td>
 </tr>
 <tr>
 <td><code>TORRENT_ROOT</code></td>
-<td><code>/data/torrents</code></td>
+<td><code>&lt;media root&gt;/torrents</code></td>
 <td>where qBittorrent saves downloads</td>
 </tr>
 <tr>
@@ -812,7 +817,7 @@ Settings → Integrations. A service that isn't configured just skips its steps.
 </tr>
 <tr>
 <td><code>TMP_DIR</code></td>
-<td><code>/data/.smep/tmp</code></td>
+<td><code>&lt;media root&gt;/.smep/tmp</code></td>
 <td>results wait here before the swap; must be on the library's filesystem</td>
 </tr>
 <tr>
@@ -822,7 +827,7 @@ Settings → Integrations. A service that isn't configured just skips its steps.
 </tr>
 <tr>
 <td><code>SENTINEL</code></td>
-<td><code>/data/.smep-sentinel</code></td>
+<td><code>&lt;media root&gt;/.smep-sentinel</code></td>
 <td>exists only on the real media disk; missing = storage offline</td>
 </tr>
 <tr>
@@ -832,8 +837,8 @@ Settings → Integrations. A service that isn't configured just skips its steps.
 </tr>
 <tr>
 <td><code>JELLYFIN_PATH_PREFIX</code></td>
-<td><code>/data</code></td>
-<td>how Jellyfin sees <code>/data</code></td>
+<td>media root</td>
+<td>how Jellyfin sees the media root</td>
 </tr>
 <tr>
 <td><code>ENCODE_SLOTS</code></td>
@@ -895,7 +900,7 @@ Settings → Integrations. A service that isn't configured just skips its steps.
 <tr>
 <td><code>SMEP_MEDIA_HOST_DIR</code></td>
 <td><code>/mnt/yoga-media</code></td>
-<td>the media disk on the host, mounted at <code>/data</code></td>
+<td>the media disk on the host, mounted at <code>SMEP_MEDIA_ROOT</code></td>
 </tr>
 <tr>
 <td><code>SMEP_SCRATCH_HOST_DIR</code></td>

@@ -755,8 +755,10 @@
     K -- "NFSv4" --&gt; M[("/data on the media server&lt;br/&gt;library + torrents")]
     K -- "HTTP" --&gt; SV["Radarr · Sonarr · qBittorrent · Seerr · Jellyfin"]</code></pre>
 <h2 id="1-storage">1. Storage<a class="headerlink" href="#1-storage" title="Permanent link">&para;</a></h2>
-<p>The worker needs the media disk at <strong><code>/data</code>, the same path Radarr, Sonarr and qBittorrent use</strong> (no path
-translation), on the same filesystem as the library (so a swap is an atomic rename).</p>
+<p>The worker sees the media disk at <strong><code>SMEP_MEDIA_ROOT</code></strong> (default <code>/data</code>). Use the same path Radarr, Sonarr and
+qBittorrent use for those files, so paths need no translation. Every other path (libraries, torrents, tmp dir,
+sentinel) defaults to a folder inside it. The tmp dir must be on the same filesystem as the library, so a swap is an
+atomic rename.</p>
 <p>The usual setup is an NFSv4 export from the media server, mounted on the worker host.
 <a href="https://github.com/pulgamecanica/shrink-my-evil-penguin/blob/main/script/setup/nfs.sh"><code>script/setup/nfs.sh</code></a>
 does both ends and is safe to re-run. Its addresses are variables (<code>SERVER_LAN_IP</code>, <code>PROD_IP</code>, …):</p>
@@ -776,6 +778,8 @@ missing mount is noticed instead of filling an empty folder.</p>
 <li><strong>No domain.</strong> Keep it on your LAN or tailnet; the web service publishes port <code>3000</code> (<code>SMEP_PORT</code>).</li>
 <li><strong>Environment variables</strong> are all optional; see <a href="../configuration/">Configuration</a>. The useful ones at first:</li>
 <li><code>SMEP_MEDIA_HOST_DIR</code>: where the media disk is mounted on the host (default <code>/mnt/yoga-media</code>).</li>
+<li><code>SMEP_MEDIA_ROOT</code>: where the containers see it (default <code>/data</code>); match Radarr/Sonarr/qBittorrent's path.
+     Set it before the first run: onboarding saves the paths it shows, and saved paths don't follow a later change.</li>
 <li><code>SMEP_SCRATCH_HOST_DIR</code>: the scratch dir on the host (default <code>/srv/smep/scratch</code>).</li>
 <li><code>SMEP_ENCODE_SLOTS</code>, <code>SMEP_WORKER_CPUS</code>, <code>SMEP_WORKER_MEMORY</code>: how much of the host the worker may use.</li>
 <li><code>SMEP_VERSION</code>: pin an image version (default <code>latest</code>).</li>
