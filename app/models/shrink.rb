@@ -45,6 +45,7 @@ class Shrink < ApplicationRecord
   def phase_stages = applying? ? APPLY : stages - APPLY
   def stages = (replace? ? REPLACE : PREPARE) + APPLY
   def replace? = !replacement_path.nil?
+  def upload_name = operation.settings["upload_name"] || File.basename(replacement_path)
 
   def remove_upload! = (FileUtils.rm_rf(File.dirname(replacement_path)) if replace? && replacement_path.start_with?("#{UPLOADS}/"))
 

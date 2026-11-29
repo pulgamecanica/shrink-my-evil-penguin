@@ -7,7 +7,7 @@ module ArrNaming
     integration = Integration.for(shrink.movie? ? :radarr : :sonarr)
     return keep unless shrink.operation.settings.fetch("rename", true) && integration.active? && shrink.media_file.arr_id
 
-    base = basename(integration.client, movie: shrink.movie?, current:, upload: File.basename(shrink.replacement_path))
+    base = basename(integration.client, movie: shrink.movie?, current:, upload: shrink.upload_name)
     base ? "#{base}.#{shrink.target_ext}" : keep
   rescue ApiClient::Error => e
     shrink.event!("Couldn't ask #{integration.name} how to name it (#{e.message}); keeping the current name.", level: "warn")

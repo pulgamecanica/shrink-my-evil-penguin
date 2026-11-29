@@ -1,4 +1,13 @@
 require "test_helper"
+require "capybara/selenium/driver"
+
+# Chrome 158 rejects Capybara 3.40's Storage.clearDataForOrigin with origin "*": clear the app's own origin instead.
+Capybara::Selenium::Driver::ChromeDriver.prepend(Module.new do
+  def execute_cdp(cmd, params = {})
+    params = params.merge(origin: Capybara.current_session.server.base_url) if cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+    super
+  end
+end)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ]

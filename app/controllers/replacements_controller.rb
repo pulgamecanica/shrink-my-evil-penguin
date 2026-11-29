@@ -20,10 +20,10 @@ class ReplacementsController < ApplicationController
   end
 
   def upload
-    return head(:not_found) unless params[:token].match?(/\A\h{64}\z/)
+    return head(:not_found) unless upload_token
     return head(:content_too_large) if request.content_length.to_i > CHUNK
 
-    path = part_path(params[:token])
+    path = part_path
     size = File.size?(path).to_i
     return render(json: { size: }, status: :conflict) if params[:offset].to_i != size
     File.open(path, "ab") { IO.copy_stream(request.body, _1) }
@@ -34,15 +34,15 @@ class ReplacementsController < ApplicationController
     if (active = Shrink.active.find_by(media_file: @file))
       return redirect_to(active, alert: "#{@file.name} is already being shrunk or replaced.")
     end
-    part = part_path(params[:token].to_s)
-    return redirect_to(new_replacement_path(media_file_id: @file.id), alert: "The upload isn't complete; pick the file again to resume.") unless
-      params[:token].to_s.match?(/\A\h{64}\z/) && File.size?(part) == params[:size].to_i
+    unless upload_token && File.size?(part_path) == params[:size].to_i
+      return redirect_to(new_replacement_path(media_file_id: @file.id), alert: "The upload isn't complete; pick the file again to resume.")
+    end
 
-    path = File.join(Shrink::UPLOADS, params[:token], @name)
+    path = File.join(Shrink::UPLOADS, upload_token, "upload.#{MediaFile::EXTENSIONS.find { _1 == File.extname(@name).delete('.').downcase }}")
     FileUtils.mkdir_p(File.dirname(path))
-    File.rename(part, path)
+    File.rename(part_path, path)
     operation = Operation.create!(user: Current.user, media_file_ids: [ @file.id ], status: "confirmed",
-                                  settings: { "rename" => params[:rename] != "0" })
+                                  settings: { "rename" => params[:rename] != "0", "upload_name" => @name })
     shrink = operation.shrinks.create!(media_file: @file, replacement_path: path)
     shrink.event!("Replace with #{@name} (uploaded by #{Current.user.email_address}).")
     AdvanceShrinkJob.set(queue: Shrink.lane("preflight")).perform_later(shrink, "preflight")
@@ -50,7 +50,8 @@ class ReplacementsController < ApplicationController
   end
 
   private
-    def part_path(token) = File.join(Shrink::UPLOADS, "#{token}.part")
+    def upload_token = params[:token].to_s[/\A\h{64}\z/]
+    def part_path(token = upload_token) = File.join(Shrink::UPLOADS, "#{token}.part")
 
     def check_upload_name
       @name = File.basename(params[:name].to_s)

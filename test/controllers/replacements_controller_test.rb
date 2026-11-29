@@ -34,7 +34,8 @@ class ReplacementsControllerTest < ActionDispatch::IntegrationTest
     end
     shrink = Shrink.last
     assert_redirected_to shrink
-    assert_equal "#{Shrink::UPLOADS}/#{@token}/big.mkv", shrink.replacement_path
+    assert_equal "#{Shrink::UPLOADS}/#{@token}/upload.mkv", shrink.replacement_path
+    assert_equal "big.mkv", shrink.upload_name
     assert_equal "abcdefghij", File.read(shrink.replacement_path)
 
     post replacements_path, params: { media_file_id: @file.id, token: @token, name: "big.mkv", size: 10 }
