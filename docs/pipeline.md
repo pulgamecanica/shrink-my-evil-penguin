@@ -45,13 +45,13 @@ a shrink makes its new file with **fetch → encode → verify**, and a replace 
 ```mermaid
 flowchart TB
     laptop["💻 Your computer<br/>(browser)"]
-    subgraph mini["mini (Coolify)"]
+    subgraph forge["🔨 The Forge (runs Coolify)"]
         web["web container<br/>Puma: never mounts /data"]
         storage[("storage volume (SSD)<br/>SQLite + uploads/")]
         worker["worker container<br/>Solid Queue + ffmpeg"]
         scratch[("/scratch (SSD)")]
     end
-    subgraph yoga["yoga (media server)"]
+    subgraph vault["🏛️ The Vault (media server)"]
         data[("/data over NFS<br/>library + .smep/tmp + torrents")]
         services["Radarr · Sonarr · qBittorrent · Jellyfin"]
     end
@@ -66,7 +66,7 @@ flowchart TB
     worker -- "untrack · release · refresh · audit" --> services
 ```
 
-The web container never touches `/data`, so if yoga goes away the UI keeps working.
+The web container never touches `/data`, so if the Vault goes away the UI keeps working.
 The worker does everything on `/data`, through timeouts (a stuck NFS mount shows as *waiting for storage*, not a freeze).
 
 ## Shrink, step by step

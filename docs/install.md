@@ -1,6 +1,12 @@
 # Install
 
-The app runs as two containers from one image:
+Two machines, named for what they do:
+
+- **🔨 The Forge**: the worker host. It runs Coolify and this app, and does the heavy work (encodes, copies).
+  A wired mini PC with a fast SSD is ideal.
+- **🏛️ The Vault**: the media server. It keeps the library and runs Radarr, Sonarr, qBittorrent and Jellyfin.
+
+They can be the same machine. The app runs on the Forge as two containers from one image:
 
 - **web**: the interface. It never touches the media disk, so it keeps working when the media server goes away.
 - **worker**: does all the work (ffmpeg, copies, the API calls). It mounts the media disk and a fast scratch disk.
@@ -10,13 +16,17 @@ They share one volume (`storage`) for the SQLite databases and uploads.
 ```mermaid
 flowchart LR
     B["Browser"] --> W["web :3000"]
-    subgraph host["Worker host (e.g. a mini PC running Coolify)"]
+    subgraph forge["🔨 The Forge: worker host, runs Coolify"]
         W --- ST[("storage volume<br/>SQLite + uploads")]
         K["worker"] --- ST
         K --- SC[("/scratch (SSD)")]
     end
-    K -- "NFSv4" --> M[("/data on the media server<br/>library + torrents")]
-    K -- "HTTP" --> SV["Radarr · Sonarr · qBittorrent · Seerr · Jellyfin"]
+    subgraph vault["🏛️ The Vault: media server"]
+        M[("media disk<br/>library + torrents")]
+        SV["Radarr · Sonarr · qBittorrent · Seerr · Jellyfin"]
+    end
+    K -- "NFSv4" --> M
+    K -- "HTTP" --> SV
 ```
 
 ## 1. Storage
@@ -31,14 +41,14 @@ The usual setup is an NFSv4 export from the media server, mounted on the worker 
 does both ends and is safe to re-run. Its addresses are variables (`SERVER_LAN_IP`, `PROD_IP`, …):
 
 ```sh
-# on the media server: export /srv/data/media to the worker host, NFSv4 only
-sudo SERVER_LAN_IP=<media server> PROD_IP=<worker host> bash script/setup/nfs.sh server
+# on the Vault: export /srv/data/media to the Forge, NFSv4 only
+sudo SERVER_LAN_IP=<vault> PROD_IP=<forge> bash script/setup/nfs.sh server
 
-# on the worker host: hard NFS automount at /mnt/yoga-media and /srv/smep/scratch (owned by 1000:1000)
-sudo SERVER_LAN_IP=<media server> bash script/setup/nfs.sh prod
+# on the Forge: hard NFS automount at /mnt/yoga-media and /srv/smep/scratch (owned by 1000:1000)
+sudo SERVER_LAN_IP=<vault> bash script/setup/nfs.sh prod
 ```
 
-Or `make nfs-server` / `make nfs-prod`, which run the same over ssh (`YOGA=…`, `MINI=…` name the hosts).
+Or `make nfs-server` / `make nfs-prod`, which run the same over ssh (`VAULT=…`, `FORGE=…` are their ssh names).
 
 `server` also creates `.smep/tmp` and the sentinel file `.smep-sentinel`, which exists only on the real disk, so a
 missing mount is noticed instead of filling an empty folder.

@@ -3,8 +3,8 @@
         image up down logs release nfs-server nfs-prod nfs-dev docs
 
 IMAGE ?= ghcr.io/pulgamecanica/shrink-my-evil-penguin
-YOGA  ?= yoga
-MINI  ?= mini
+VAULT ?= yoga
+FORGE ?= mini
 
 help: ## Show this list
 	@awk 'BEGIN { FS = ":.*## " } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } \
@@ -71,13 +71,13 @@ release: ## Tag and push vX.Y.Z; CI publishes the image (make release VERSION=0.
 	git push origin "v$(VERSION)"
 
 ##@ NFS
-nfs-server: ## On the media server: export /srv/data/media
-	scp -q script/setup/nfs.sh $(YOGA):smep-nfs.sh
-	ssh -t $(YOGA) 'sudo bash ~/smep-nfs.sh server'
+nfs-server: ## On the Vault (media server): export /srv/data/media
+	scp -q script/setup/nfs.sh $(VAULT):smep-nfs.sh
+	ssh -t $(VAULT) 'sudo bash ~/smep-nfs.sh server'
 
-nfs-prod: ## On the production worker: mount it read-write at /mnt/yoga-media
-	scp -q script/setup/nfs.sh $(MINI):smep-nfs.sh
-	ssh -t $(MINI) 'sudo bash ~/smep-nfs.sh prod'
+nfs-prod: ## On the Forge (worker host): mount it read-write at /mnt/yoga-media
+	scp -q script/setup/nfs.sh $(FORGE):smep-nfs.sh
+	ssh -t $(FORGE) 'sudo bash ~/smep-nfs.sh prod'
 
 nfs-dev: ## On this laptop: mount it over Tailscale and link /data
 	sudo bash script/setup/nfs.sh dev
