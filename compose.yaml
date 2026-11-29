@@ -43,7 +43,7 @@ services:
       - ${SMEP_SCRATCH_HOST_DIR:-/srv/smep/scratch}:/scratch
       - type: bind
         source: ${SMEP_MEDIA_HOST_DIR:-/mnt/yoga-media}
-        target: ${SMEP_MEDIA_ROOT:-/data}
+        target: /data
         bind:
           propagation: rslave
 

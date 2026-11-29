@@ -185,7 +185,7 @@ are stored as that service's row in `health_checks`, so the card and the Health 
 ### 5.2 System settings (admin only; `/settings/system`)
 | Setting | Default |
 |---|---|
-| Media root | `/data`, **env only** (`SMEP_MEDIA_ROOT`): where the containers see the media disk, the same path the *arrs and qBittorrent use; compose mounts it there and the paths below default inside it |
+| Media root | `/data`, **env only** (`SMEP_MEDIA_ROOT`): where the containers see the media disk, the same path the *arrs and qBittorrent use; compose mounts the disk at a literal `/data` (Coolify rejects a variable container path), so a different root means editing that `target:` too; the paths below default inside it |
 | Movie libraries | `/data/movies` |
 | Show libraries | `/data/shows` |
 | Torrent root | `/data/torrents` |

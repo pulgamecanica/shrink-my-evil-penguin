@@ -44,7 +44,7 @@ Settings → Integrations. A service that isn't configured just skips its steps.
 |---|---|---|
 | `SMEP_VERSION` | `latest` | image tag |
 | `SMEP_PORT` | `3000` | port of the web interface |
-| `SMEP_MEDIA_HOST_DIR` | `/mnt/yoga-media` | the media disk on the host, mounted at `SMEP_MEDIA_ROOT` |
+| `SMEP_MEDIA_HOST_DIR` | `/mnt/yoga-media` | the media disk on the host, mounted at `/data` (change that `target:` with `SMEP_MEDIA_ROOT`) |
 | `SMEP_SCRATCH_HOST_DIR` | `/srv/smep/scratch` | scratch dir on the host, mounted at `/scratch` |
 | `SMEP_WORKER_CPUS` | `24` | CPU limit of the worker |
 | `SMEP_WORKER_MEMORY` | `4g` | memory limit of the worker (an encode over it is killed, not the UI) |
