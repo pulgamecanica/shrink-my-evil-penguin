@@ -887,13 +887,13 @@ a shrink makes its new file with <strong>fetch → encode → verify</strong>, a
 <h2 id="where-the-bytes-travel">Where the bytes travel<a class="headerlink" href="#where-the-bytes-travel" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TB
     laptop["💻 Your computer&lt;br/&gt;(browser)"]
-    subgraph mini["mini (Coolify)"]
+    subgraph forge["🔨 The Forge (runs Coolify)"]
         web["web container&lt;br/&gt;Puma: never mounts /data"]
         storage[("storage volume (SSD)&lt;br/&gt;SQLite + uploads/")]
         worker["worker container&lt;br/&gt;Solid Queue + ffmpeg"]
         scratch[("/scratch (SSD)")]
     end
-    subgraph yoga["yoga (media server)"]
+    subgraph vault["🏛️ The Vault (media server)"]
         data[("/data over NFS&lt;br/&gt;library + .smep/tmp + torrents")]
         services["Radarr · Sonarr · qBittorrent · Jellyfin"]
     end
@@ -906,7 +906,7 @@ a shrink makes its new file with <strong>fetch → encode → verify</strong>, a
     worker -- "return (direct writes): result to .smep/tmp" --&gt; data
     worker -- "swap: one atomic rename" --&gt; data
     worker -- "untrack · release · refresh · audit" --&gt; services</code></pre>
-<p>The web container never touches <code>/data</code>, so if yoga goes away the UI keeps working.
+<p>The web container never touches <code>/data</code>, so if the Vault goes away the UI keeps working.
 The worker does everything on <code>/data</code>, through timeouts (a stuck NFS mount shows as <em>waiting for storage</em>, not a freeze).</p>
 <h2 id="shrink-step-by-step">Shrink, step by step<a class="headerlink" href="#shrink-step-by-step" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>sequenceDiagram

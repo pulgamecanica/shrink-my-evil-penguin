@@ -739,7 +739,13 @@
 
 
 <h1 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h1>
-<p>The app runs as two containers from one image:</p>
+<p>Two machines, named for what they do:</p>
+<ul>
+<li><strong>🔨 The Forge</strong>: the worker host. It runs Coolify and this app, and does the heavy work (encodes, copies).
+  A wired mini PC with a fast SSD is ideal.</li>
+<li><strong>🏛️ The Vault</strong>: the media server. It keeps the library and runs Radarr, Sonarr, qBittorrent and Jellyfin.</li>
+</ul>
+<p>They can be the same machine. The app runs on the Forge as two containers from one image:</p>
 <ul>
 <li><strong>web</strong>: the interface. It never touches the media disk, so it keeps working when the media server goes away.</li>
 <li><strong>worker</strong>: does all the work (ffmpeg, copies, the API calls). It mounts the media disk and a fast scratch disk.</li>
@@ -747,13 +753,17 @@
 <p>They share one volume (<code>storage</code>) for the SQLite databases and uploads.</p>
 <pre class="mermaid"><code>flowchart LR
     B["Browser"] --&gt; W["web :3000"]
-    subgraph host["Worker host (e.g. a mini PC running Coolify)"]
+    subgraph forge["🔨 The Forge: worker host, runs Coolify"]
         W --- ST[("storage volume&lt;br/&gt;SQLite + uploads")]
         K["worker"] --- ST
         K --- SC[("/scratch (SSD)")]
     end
-    K -- "NFSv4" --&gt; M[("/data on the media server&lt;br/&gt;library + torrents")]
-    K -- "HTTP" --&gt; SV["Radarr · Sonarr · qBittorrent · Seerr · Jellyfin"]</code></pre>
+    subgraph vault["🏛️ The Vault: media server"]
+        M[("media disk&lt;br/&gt;library + torrents")]
+        SV["Radarr · Sonarr · qBittorrent · Seerr · Jellyfin"]
+    end
+    K -- "NFSv4" --&gt; M
+    K -- "HTTP" --&gt; SV</code></pre>
 <h2 id="1-storage">1. Storage<a class="headerlink" href="#1-storage" title="Permanent link">&para;</a></h2>
 <p>The worker sees the media disk at <strong><code>SMEP_MEDIA_ROOT</code></strong> (default <code>/data</code>). Use the same path Radarr, Sonarr and
 qBittorrent use for those files, so paths need no translation. Every other path (libraries, torrents, tmp dir,
@@ -762,13 +772,13 @@ atomic rename.</p>
 <p>The usual setup is an NFSv4 export from the media server, mounted on the worker host.
 <a href="https://github.com/pulgamecanica/shrink-my-evil-penguin/blob/main/script/setup/nfs.sh"><code>script/setup/nfs.sh</code></a>
 does both ends and is safe to re-run. Its addresses are variables (<code>SERVER_LAN_IP</code>, <code>PROD_IP</code>, …):</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># on the media server: export /srv/data/media to the worker host, NFSv4 only</span>
-sudo<span class="w"> </span><span class="nv">SERVER_LAN_IP</span><span class="o">=</span>&lt;media<span class="w"> </span>server&gt;<span class="w"> </span><span class="nv">PROD_IP</span><span class="o">=</span>&lt;worker<span class="w"> </span>host&gt;<span class="w"> </span>bash<span class="w"> </span>script/setup/nfs.sh<span class="w"> </span>server
+<div class="highlight"><pre><span></span><code><span class="c1"># on the Vault: export /srv/data/media to the Forge, NFSv4 only</span>
+sudo<span class="w"> </span><span class="nv">SERVER_LAN_IP</span><span class="o">=</span>&lt;vault&gt;<span class="w"> </span><span class="nv">PROD_IP</span><span class="o">=</span>&lt;forge&gt;<span class="w"> </span>bash<span class="w"> </span>script/setup/nfs.sh<span class="w"> </span>server
 
-<span class="c1"># on the worker host: hard NFS automount at /mnt/yoga-media and /srv/smep/scratch (owned by 1000:1000)</span>
-sudo<span class="w"> </span><span class="nv">SERVER_LAN_IP</span><span class="o">=</span>&lt;media<span class="w"> </span>server&gt;<span class="w"> </span>bash<span class="w"> </span>script/setup/nfs.sh<span class="w"> </span>prod
+<span class="c1"># on the Forge: hard NFS automount at /mnt/yoga-media and /srv/smep/scratch (owned by 1000:1000)</span>
+sudo<span class="w"> </span><span class="nv">SERVER_LAN_IP</span><span class="o">=</span>&lt;vault&gt;<span class="w"> </span>bash<span class="w"> </span>script/setup/nfs.sh<span class="w"> </span>prod
 </code></pre></div>
-<p>Or <code>make nfs-server</code> / <code>make nfs-prod</code>, which run the same over ssh (<code>YOGA=…</code>, <code>MINI=…</code> name the hosts).</p>
+<p>Or <code>make nfs-server</code> / <code>make nfs-prod</code>, which run the same over ssh (<code>VAULT=…</code>, <code>FORGE=…</code> are their ssh names).</p>
 <p><code>server</code> also creates <code>.smep/tmp</code> and the sentinel file <code>.smep-sentinel</code>, which exists only on the real disk, so a
 missing mount is noticed instead of filling an empty folder.</p>
 <h2 id="2-deploy-with-coolify">2. Deploy with Coolify<a class="headerlink" href="#2-deploy-with-coolify" title="Permanent link">&para;</a></h2>
