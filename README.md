@@ -10,7 +10,7 @@ A self-hosted Rails 8 service that shrinks a Jellyfin library, safely:
 - **Never break the library**: everything is prepared on a scratch disk and verified first; the swap is a single atomic
   rename on the **same path**, so Jellyfin keeps watch history; anything unexpected stops and waits for you.
 
-Design and decisions: [SPEC.md](SPEC.md).
+Documentation: **https://pulgamecanica.github.io/shrink-my-evil-penguin/** (source in [docs/](docs/)). Design and decisions: [SPEC.md](SPEC.md).
 
 ## How a shrink works
 
@@ -25,7 +25,7 @@ Library → select → Plan shrink (read-only preflight) → Start
 *Plan shrink* (or hover → *replace…*, or `r`), pick the file. Another container (`.mp4` → `.mkv`) is fine: the file is
 renamed, and Jellyfin will probably see it as a new item. It uploads in resumable chunks, the
 worker checks it and shows old vs new, and **Swap in** runs the same apply phase as a shrink.
-Both processes, with diagrams: [docs/PIPELINE.md](docs/PIPELINE.md).
+Both processes, with diagrams: [docs/pipeline.md](docs/pipeline.md).
 
 | You see | Meaning |
 |---|---|

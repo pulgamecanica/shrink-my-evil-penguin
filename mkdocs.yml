@@ -1,0 +1,45 @@
+site_name: ShrinkMyEvilPenguin
+site_description: Make your media library smaller, safely.
+site_url: https://pulgamecanica.github.io/shrink-my-evil-penguin/
+repo_url: https://github.com/pulgamecanica/shrink-my-evil-penguin
+repo_name: pulgamecanica/shrink-my-evil-penguin
+edit_uri: edit/main/docs/
+
+nav:
+  - Home: index.md
+  - Install: install.md
+  - Using it: usage.md
+  - How a file changes: pipeline.md
+  - Configuration: configuration.md
+  - Troubleshooting: troubleshooting.md
+  - Development: development.md
+  - Roadmap:
+      - roadmap.md
+      - Themes, tools and plugins: plans/plugins.md
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: deep purple
+      toggle: { icon: material/weather-sunny, name: Light mode }
+    - scheme: default
+      primary: deep purple
+      toggle: { icon: material/weather-night, name: Dark mode }
+  features:
+    - navigation.instant
+    - navigation.sections
+    - content.code.copy
+    - search.highlight
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format

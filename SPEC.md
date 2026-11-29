@@ -314,7 +314,7 @@ swap moves the result to the new name, removes the old name (only if it is still
 refresh tells Jellyfin old = Deleted, new = Created, so it will probably see a new item (the UI warns). Preflight refuses if the new name exists. `import` (cpu)
 ffprobes it and decodes it fully; `return` copies it to the tmp dir like a shrink result, then deletes the upload.
 Like a shrink, a replace waits as ready unless auto-swap is on. Unclaimed uploads are swept after 2 days.
-Diagrams: [docs/PIPELINE.md](docs/PIPELINE.md).
+Diagrams: [docs/pipeline.md](docs/pipeline.md).
 
 | Stage | Lane | Does | Repeatable because |
 |---|---|---|---|

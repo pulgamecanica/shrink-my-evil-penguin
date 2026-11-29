@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 .PHONY: help ruby setup dev console scan health shrinks test test-system lint security check \
-        image up down logs release nfs-server nfs-prod nfs-dev
+        image up down logs release nfs-server nfs-prod nfs-dev docs
 
 IMAGE ?= ghcr.io/pulgamecanica/shrink-my-evil-penguin
 YOGA  ?= yoga
@@ -81,3 +81,8 @@ nfs-prod: ## On the production worker: mount it read-write at /mnt/yoga-media
 
 nfs-dev: ## On this laptop: mount it over Tailscale and link /data
 	sudo bash script/setup/nfs.sh dev
+
+##@ Docs
+
+docs: ## Documentation, live, at http://localhost:8000
+	docker run --rm -it -p 8000:8000 -v "$(CURDIR)":/docs squidfunk/mkdocs-material

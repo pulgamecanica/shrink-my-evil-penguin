@@ -10,7 +10,7 @@ qBittorrent and Jellyfin is the same either way.
 | Start from | Library → select → **Plan shrink →** | Library → select **one** file → **Replace…** (or hover → *replace…*, or `r`) |
 | Settings | a preset (languages, codec, CRF, minimum gain) | none: you bring the file |
 
-Design background: [SPEC.md](../SPEC.md) section 8.
+Design background: [SPEC.md](https://github.com/pulgamecanica/shrink-my-evil-penguin/blob/main/SPEC.md), section 8.
 
 ## The big picture
 
