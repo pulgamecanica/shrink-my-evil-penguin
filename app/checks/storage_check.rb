@@ -7,7 +7,7 @@ class StorageCheck < Check
     return pass("Sentinel found: #{sentinel}") if ok
 
     failure("#{sentinel} not found: the media disk is not mounted here.",
-            fix: "On this host: ls /mnt/yoga-media (the NFS automount). On the media server, once the disk is mounted: " \
-                 "touch /srv/data/media/.smep-sentinel")
+            fix: "Check the media disk is mounted on this host (the NFS automount). On the media server, once the disk is mounted, " \
+                 "create the file #{File.basename(sentinel)} at the top of the media folder.")
   end
 end

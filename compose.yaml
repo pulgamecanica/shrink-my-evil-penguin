@@ -10,6 +10,7 @@ x-app: &app
     SMEP_SETUP_TOKEN: ${SMEP_SETUP_TOKEN:-}
     SMEP_ENCODE_SLOTS: ${SMEP_ENCODE_SLOTS:-1}
     SMEP_NFS_HOST: ${SMEP_NFS_HOST:-}
+    SMEP_MEDIA_ROOT: ${SMEP_MEDIA_ROOT:-/data}
 
 services:
   web:
@@ -42,7 +43,7 @@ services:
       - ${SMEP_SCRATCH_HOST_DIR:-/srv/smep/scratch}:/scratch
       - type: bind
         source: ${SMEP_MEDIA_HOST_DIR:-/mnt/yoga-media}
-        target: /data
+        target: ${SMEP_MEDIA_ROOT:-/data}
         bind:
           propagation: rslave
 

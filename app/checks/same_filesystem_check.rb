@@ -11,6 +11,6 @@ class SameFilesystemCheck < Check
     return pass("All on one filesystem, so the swap is an atomic rename.") if devices.values.uniq.one?
 
     failure("Different filesystems: #{devices.map { "#{_1} (dev #{_2})" }.join(', ')}. The swap could not be atomic.",
-            fix: "Keep the tmp dir on the media disk (default /data/.smep/tmp).")
+            fix: "Keep the tmp dir on the media disk (default #{Config.default(:tmp_dir)}).")
   end
 end

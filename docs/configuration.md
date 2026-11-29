@@ -20,15 +20,16 @@ Settings → Integrations. A service that isn't configured just skips its steps.
 
 | Setting (`SMEP_…`) | Default | What it is |
 |---|---|---|
-| `MOVIE_LIBRARIES` | `/data/movies` | comma-separated folders, as the worker sees them |
-| `SHOW_LIBRARIES` | `/data/shows` | same, for shows |
-| `TORRENT_ROOT` | `/data/torrents` | where qBittorrent saves downloads |
+| `MEDIA_ROOT` | `/data` | where the worker sees the media disk (Radarr/Sonarr/qBittorrent's path); **environment only**. The paths below default to folders inside it |
+| `MOVIE_LIBRARIES` | `<media root>/movies` | comma-separated folders, as the worker sees them |
+| `SHOW_LIBRARIES` | `<media root>/shows` | same, for shows |
+| `TORRENT_ROOT` | `<media root>/torrents` | where qBittorrent saves downloads |
 | `TORRENT_CATEGORIES` | `radarr,sonarr` | only these qBittorrent categories are searched (empty = all) |
-| `TMP_DIR` | `/data/.smep/tmp` | results wait here before the swap; must be on the library's filesystem |
+| `TMP_DIR` | `<media root>/.smep/tmp` | results wait here before the swap; must be on the library's filesystem |
 | `SCRATCH_DIR` | `/scratch` | fast local disk for fetch and encode |
-| `SENTINEL` | `/data/.smep-sentinel` | exists only on the real media disk; missing = storage offline |
+| `SENTINEL` | `<media root>/.smep-sentinel` | exists only on the real media disk; missing = storage offline |
 | `NFS_HOST` | empty | the NFS server, for the reachability check (empty = skip) |
-| `JELLYFIN_PATH_PREFIX` | `/data` | how Jellyfin sees `/data` |
+| `JELLYFIN_PATH_PREFIX` | media root | how Jellyfin sees the media root |
 | `ENCODE_SLOTS` | `1` | encodes at once; **environment only**, restart the worker to apply |
 | `ENCODER_THREADS` | `16` | threads per encode |
 | `TRANSFER_BWLIMIT_MBPS` | `40` | limit for copies *from* the media server; copies *to* it run at the network's speed |
@@ -43,7 +44,7 @@ Settings → Integrations. A service that isn't configured just skips its steps.
 |---|---|---|
 | `SMEP_VERSION` | `latest` | image tag |
 | `SMEP_PORT` | `3000` | port of the web interface |
-| `SMEP_MEDIA_HOST_DIR` | `/mnt/yoga-media` | the media disk on the host, mounted at `/data` |
+| `SMEP_MEDIA_HOST_DIR` | `/mnt/yoga-media` | the media disk on the host, mounted at `SMEP_MEDIA_ROOT` |
 | `SMEP_SCRATCH_HOST_DIR` | `/srv/smep/scratch` | scratch dir on the host, mounted at `/scratch` |
 | `SMEP_WORKER_CPUS` | `24` | CPU limit of the worker |
 | `SMEP_WORKER_MEMORY` | `4g` | memory limit of the worker (an encode over it is killed, not the UI) |

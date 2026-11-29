@@ -4,6 +4,7 @@ class ShrinkPipelineTest < ActiveJob::TestCase
   setup do
     skip "ffmpeg/rsync not installed" unless %w[ffmpeg rsync].all? { system("which #{_1}", out: File::NULL) }
     @root = Dir.mktmpdir("smep-pipeline")
+    ENV["SMEP_MEDIA_ROOT"] = "#{@root}/data"
     Config.set(:movie_libraries, "#{@root}/data/movies")
     Config.set(:show_libraries, "#{@root}/data/shows")
     Config.set(:tmp_dir, "#{@root}/data/.smep/tmp")
@@ -23,7 +24,10 @@ class ShrinkPipelineTest < ActiveJob::TestCase
     @operation.save!
   end
 
-  teardown { FileUtils.rm_rf(@root) if @root }
+  teardown do
+    ENV.delete("SMEP_MEDIA_ROOT")
+    FileUtils.rm_rf(@root) if @root
+  end
 
   test "preflight → fetch → encode → verify → return, without touching the library" do
     original = File.binread(@movie)

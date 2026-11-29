@@ -1,5 +1,6 @@
 module Config
   DEFAULTS = {
+    media_root: "/data",
     movie_libraries: [ "/data/movies" ],
     show_libraries: [ "/data/shows" ],
     torrent_root: "/data/torrents",
@@ -18,9 +19,10 @@ module Config
     auto_swap: false
   }.freeze
 
-  ENV_ONLY = %i[encode_slots].freeze
+  ENV_ONLY = %i[media_root encode_slots].freeze
 
   HINTS = {
+    media_root: "Where the worker sees the media disk: the same path Radarr, Sonarr and qBittorrent use. Env only (SMEP_MEDIA_ROOT); the other paths default to folders inside it.",
     movie_libraries: "Comma-separated folders, as the worker container sees them.",
     show_libraries: "Comma-separated folders, as the worker container sees them.",
     torrent_root: "Where qBittorrent saves downloads.",
@@ -29,7 +31,7 @@ module Config
     scratch_dir: "Fast local disk on the worker (mini's SSD) for fetch and encode.",
     sentinel: "A file that exists only on the real media disk. Missing = storage offline.",
     nfs_host: "The NFS server's LAN IP, for the reachability check. Empty = skip the check.",
-    jellyfin_path_prefix: "How Jellyfin sees the /data folder.",
+    jellyfin_path_prefix: "How Jellyfin sees the media root.",
     encode_slots: "Encodes at the same time. Env only (SMEP_ENCODE_SLOTS); restart the worker to apply.",
     encoder_threads: "Threads per encode.",
     transfer_bwlimit_mbps: "Bandwidth limit for copies from the media server (MB/s). Copies to it are written straight to the server, at the network's own speed.",
@@ -48,7 +50,7 @@ module Config
     elsif !ENV_ONLY.include?(key) && (row = Setting.find_by(key: key.to_s))
       row.value
     else
-      DEFAULTS[key]
+      default(key)
     end
   end
 
@@ -71,6 +73,14 @@ module Config
 
   def keys = DEFAULTS.keys
 
+  def default(key)
+    root = env(:media_root)&.chomp("/")
+    value = DEFAULTS.fetch(key)
+    return value unless root
+
+    value.is_a?(Array) ? value.map { _1.sub(%r{\A/data(?=/|\z)}, root) } : value.is_a?(String) ? value.sub(%r{\A/data(?=/|\z)}, root) : value
+  end
+
   def env(key) = ENV["SMEP_#{key.to_s.upcase}"].presence
 
   def cast(key, value)
@@ -78,7 +88,7 @@ module Config
     when Array then value.is_a?(Array) ? value : value.to_s.split(",").map(&:strip).reject(&:empty?)
     when Integer then value.blank? ? DEFAULTS[key] : Integer(value.to_s, 10)
     when true, false then ActiveModel::Type::Boolean.new.cast(value) || false
-    else value.to_s.strip
+    else key == :media_root ? value.to_s.strip.chomp("/") : value.to_s.strip
     end
   end
 

@@ -185,6 +185,7 @@ are stored as that service's row in `health_checks`, so the card and the Health 
 ### 5.2 System settings (admin only; `/settings/system`)
 | Setting | Default |
 |---|---|
+| Media root | `/data`, **env only** (`SMEP_MEDIA_ROOT`): where the containers see the media disk, the same path the *arrs and qBittorrent use; compose mounts it there and the paths below default inside it |
 | Movie libraries | `/data/movies` |
 | Show libraries | `/data/shows` |
 | Torrent root | `/data/torrents` |
@@ -192,7 +193,7 @@ are stored as that service's row in `health_checks`, so the card and the Health 
 | Scratch dir | `/scratch` |
 | Sentinel | `/data/.smep-sentinel` |
 | NFS host (health check) | empty → check skipped |
-| Jellyfin path prefix | `/data` |
+| Jellyfin path prefix | the media root |
 | Encode slots | `1`, **env only** (`SMEP_ENCODE_SLOTS`): Solid Queue reads it at boot; the page shows it read-only |
 | Encoder threads | `16` |
 | Transfer bandwidth limit | `40 MB/s` |

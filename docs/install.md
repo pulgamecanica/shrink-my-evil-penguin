@@ -21,8 +21,10 @@ flowchart LR
 
 ## 1. Storage
 
-The worker needs the media disk at **`/data`, the same path Radarr, Sonarr and qBittorrent use** (no path
-translation), on the same filesystem as the library (so a swap is an atomic rename).
+The worker sees the media disk at **`SMEP_MEDIA_ROOT`** (default `/data`). Use the same path Radarr, Sonarr and
+qBittorrent use for those files, so paths need no translation. Every other path (libraries, torrents, tmp dir,
+sentinel) defaults to a folder inside it. The tmp dir must be on the same filesystem as the library, so a swap is an
+atomic rename.
 
 The usual setup is an NFSv4 export from the media server, mounted on the worker host.
 [`script/setup/nfs.sh`](https://github.com/pulgamecanica/shrink-my-evil-penguin/blob/main/script/setup/nfs.sh)
@@ -48,6 +50,8 @@ missing mount is noticed instead of filling an empty folder.
 2. **No domain.** Keep it on your LAN or tailnet; the web service publishes port `3000` (`SMEP_PORT`).
 3. **Environment variables** are all optional; see [Configuration](configuration.md). The useful ones at first:
    - `SMEP_MEDIA_HOST_DIR`: where the media disk is mounted on the host (default `/mnt/yoga-media`).
+   - `SMEP_MEDIA_ROOT`: where the containers see it (default `/data`); match Radarr/Sonarr/qBittorrent's path.
+     Set it before the first run: onboarding saves the paths it shows, and saved paths don't follow a later change.
    - `SMEP_SCRATCH_HOST_DIR`: the scratch dir on the host (default `/srv/smep/scratch`).
    - `SMEP_ENCODE_SLOTS`, `SMEP_WORKER_CPUS`, `SMEP_WORKER_MEMORY`: how much of the host the worker may use.
    - `SMEP_VERSION`: pin an image version (default `latest`).

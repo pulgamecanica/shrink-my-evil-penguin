@@ -4,6 +4,7 @@ class ShrinkSwapTest < ActiveJob::TestCase
   setup do
     skip "ffmpeg/rsync not installed" unless %w[ffmpeg rsync].all? { system("which #{_1}", out: File::NULL) }
     @root = Dir.mktmpdir("smep-swap")
+    ENV["SMEP_MEDIA_ROOT"] = "#{@root}/data"
     Config.set(:movie_libraries, "#{@root}/data/movies")
     Config.set(:show_libraries, "#{@root}/data/shows")
     Config.set(:sentinel, "#{@root}/data/.smep-sentinel")
@@ -36,7 +37,10 @@ class ShrinkSwapTest < ActiveJob::TestCase
     assert_equal "ready", @shrink.status, @shrink.error
   end
 
-  teardown { FileUtils.rm_rf(@root) if @root }
+  teardown do
+    ENV.delete("SMEP_MEDIA_ROOT")
+    FileUtils.rm_rf(@root) if @root
+  end
 
   def stub_services(content_path: @torrent_dir)
     @radarr_delete = stub_request(:delete, "http://radarr/api/v3/movie/7?deleteFiles=false&addImportExclusion=true")

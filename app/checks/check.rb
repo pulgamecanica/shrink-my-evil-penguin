@@ -33,7 +33,7 @@ class Check
     def failure(message, fix: nil) = Result.new("fail", message, fix, {})
     def skip(message) = Result.new("skipped", message, nil, {})
 
-    def data_root = File.dirname(Config.get(:sentinel))
+    def data_root = Config.get(:media_root)
     def libraries = Config.get(:movie_libraries) + Config.get(:show_libraries)
 
     def disk_usage(path)

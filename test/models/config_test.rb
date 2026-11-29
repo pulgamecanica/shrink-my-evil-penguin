@@ -33,4 +33,17 @@ class ConfigTest < ActiveSupport::TestCase
   test "unknown keys raise" do
     assert_raises(KeyError) { Config.get(:nope) }
   end
+
+  test "the media root moves every path default with it, read when asked" do
+    assert_equal [ "/data/movies" ], Config.get(:movie_libraries)
+    with_env("SMEP_MEDIA_ROOT" => "/media/") do
+      assert_equal "/media", Config.get(:media_root)
+      assert_equal [ "/media/movies" ], Config.get(:movie_libraries)
+      assert_equal "/media/.smep/tmp", Config.get(:tmp_dir)
+      assert_equal "/media", Config.get(:jellyfin_path_prefix)
+      assert_equal "/scratch", Config.get(:scratch_dir)
+      assert Config.locked?(:media_root)
+    end
+    assert_equal "/data/.smep-sentinel", Config.get(:sentinel)
+  end
 end

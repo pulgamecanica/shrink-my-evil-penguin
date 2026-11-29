@@ -4,6 +4,7 @@ class ReplaceTest < ActiveJob::TestCase
   setup do
     skip "ffmpeg/rsync not installed" unless %w[ffmpeg rsync].all? { system("which #{_1}", out: File::NULL) }
     @root = Dir.mktmpdir("smep-replace")
+    ENV["SMEP_MEDIA_ROOT"] = "#{@root}/data"
     Config.set(:movie_libraries, "#{@root}/data/movies")
     Config.set(:show_libraries, "#{@root}/data/shows")
     Config.set(:sentinel, "#{@root}/data/.smep-sentinel")
@@ -26,7 +27,10 @@ class ReplaceTest < ActiveJob::TestCase
     stub_request(:get, "http://radarr/api/v3/config/naming").to_return(body: { renameMovies: false }.to_json)
   end
 
-  teardown { FileUtils.rm_rf([ @root, @upload_dir ].compact) }
+  teardown do
+    ENV.delete("SMEP_MEDIA_ROOT")
+    FileUtils.rm_rf([ @root, @upload_dir ].compact)
+  end
 
   def movie(path, *langs)
     inputs = langs.flat_map { [ "-f", "lavfi", "-i", "sine=duration=3" ] }
