@@ -1,6 +1,7 @@
 x-app: &app
   image: ghcr.io/pulgamecanica/shrink-my-evil-penguin:${SMEP_VERSION:-latest}
   user: "1000:1000"
+  hostname: ${SMEP_HOSTNAME:-smep} # shrink locks are owned by hostname; the container ID changes every deploy
   restart: unless-stopped
   env_file:
     - path: .env
