@@ -12,6 +12,17 @@ class RunnerTest < ActiveSupport::TestCase
     assert_match "boom", error.message
   end
 
+  test "non-UTF-8 output becomes valid UTF-8 lines" do
+    lines = []
+    Runner.stream("printf", "\\320\\240\\321\\203\\n\\377x\\n") { lines << _1 }
+    assert_equal [ "Ру", "�x" ], lines
+  end
+
+  test "the failure message skips ffmpeg progress keys" do
+    error = assert_raises(Runner::Failed) { Runner.stream("sh", "-c", "echo real error; echo speed=N/A; echo progress=end; exit 1") }
+    assert_equal "`sh` failed: real error", error.message
+  end
+
   test "a silent command is killed after the idle timeout" do
     assert_raises(Probe::Timeout) { Runner.stream("sleep", "10", idle_timeout: 1) }
   end

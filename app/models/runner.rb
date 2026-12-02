@@ -21,7 +21,8 @@ module Runner
         last_output = Time.now
         *lines, buffer = (buffer + chunk).split(/[\r\n]/, -1)
         lines.reject(&:empty?).each do |line|
-          tail = (tail << line).last(20)
+          line = line.force_encoding(Encoding::UTF_8).scrub
+          tail = (tail << line).last(20) unless line.match?(/\A[\w.]+=\S*\z/) # ffmpeg -progress keys bury the real error
           yield line if block_given?
         end
       end
