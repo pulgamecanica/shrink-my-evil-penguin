@@ -23,6 +23,23 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     end
   end
 
+  # Headless Chrome sometimes drops Selenium's native clicks and keys on the canvas-heavy pages (no pointer event
+  # reaches the page at all), so those tests click and type through the DOM.
+  def tap(element) = page.execute_script("arguments[0].click()", element)
+
+  def type_into(element, text)
+    page.execute_script("arguments[0].focus(); arguments[0].value = arguments[1]; " \
+                        "arguments[0].dispatchEvent(new Event('input', { bubbles: true })); arguments[0].dispatchEvent(new Event('change', { bubbles: true }))", element, text)
+  end
+
+  def sign_in_through_dom(user)
+    visit new_session_path
+    type_into find_field("email_address"), user.email_address
+    type_into find_field("password"), "password"
+    tap find_button("Sign in")
+    assert_no_current_path new_session_path
+  end
+
   def sign_in(user)
     visit new_session_path
     fill_in "email_address", with: user.email_address

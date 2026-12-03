@@ -31,6 +31,22 @@ Rails.application.routes.draw do
   end
   resources :presets, except: :show
 
+  get "subtitles", to: "studio#index", as: :subtitles
+  scope "studio/:id", controller: :studio, as: :studio do
+    get "/", action: :show
+    get :status
+    get "tracks/:key", action: :track, as: :track
+    get :peaks
+    get "hls/*rest", action: :hls, as: :hls, format: false
+    post :stop
+    get :versions
+    get "versions/:version_id", action: :version, as: :version
+    post :versions, action: :save
+  end
+  get "docs/:page", to: "docs#show", as: :docs
+  resource :appearance, only: %i[edit update], controller: "appearance"
+  resource :telemetry, only: :show, controller: "telemetry"
+
   namespace :settings do
     get "/", to: redirect("/settings/integrations")
     resources :integrations, only: %i[index update], param: :kind do

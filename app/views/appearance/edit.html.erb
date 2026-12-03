@@ -1,0 +1,82 @@
+<%= render "shared/page_header", title: "Appearance", subtitle: "Just for you. Everyone who hasn't picked their own look gets the admin's default." do %>
+  <button type="button" class="btn btn-ghost btn-sm" data-action="tip#docs" data-doc="appearance" data-tip="appearance.help"><%= icon "circle-help" %> Docs</button>
+<% end %>
+
+<% networks = {
+     "off" => [ "Off", "Nothing shown" ], "dot" => [ "Corner dot", "Colour = ping" ], "navbar" => [ "Navbar line", "Small graph + numbers" ],
+     "lines" => [ "Side lines", "Two lines on the right edge" ], "waves" => [ "Background waves", "Behind everything" ]
+   }
+   backgrounds = { "plain" => "Plain", "soft" => "Soft light", "texture" => "Texture", "calm" => "Calm waves" }
+   themes = { "dim" => "Dim", "light" => "Light", "system" => "Follow my system" } %>
+
+<%= form_with url: appearance_path, method: :patch, scope: :appearance, data: { controller: "appearance", action: "input->appearance#preview change->appearance#preview" }, class: "space-y-4" do |f| %>
+  <section class="card bg-base-100 p-5 gap-4">
+    <div>
+      <h2 class="font-semibold">Network display</h2>
+      <p class="text-sm opacity-70">Shows the ping to the media server and how fast files move to and from it, measured by the worker every 2 seconds.</p>
+    </div>
+    <div class="grid gap-3 grid-cols-2 md:grid-cols-5" role="radiogroup" aria-label="Network display" data-tip="appearance.network">
+      <% networks.each do |value, (name, hint)| %>
+        <label class="cursor-pointer rounded-box border-2 border-base-300 has-[:checked]:border-primary bg-base-200 p-3 flex flex-col gap-2 min-h-28">
+          <%= f.radio_button :network, value, checked: @appearance["network"] == value, class: "sr-only" %>
+          <svg viewBox="0 0 120 44" class="w-full h-11 rounded bg-base-300" aria-hidden="true">
+            <%= raw({
+                  "dot" => '<circle cx="108" cy="34" r="5" class="fill-success"/>',
+                  "navbar" => '<rect width="120" height="10" class="fill-base-100"/><polyline points="70,8 78,6 86,7 94,3 102,5 112,2" fill="none" class="stroke-primary" stroke-width="1.5"/>',
+                  "lines" => '<path d="M104 0 C98 10 110 18 102 28 S108 40 104 44" fill="none" class="stroke-primary" stroke-width="1.5"/><path d="M113 0 C112 14 114 28 113 44" fill="none" class="stroke-info"/>',
+                  "waves" => '<path d="M0 30 C20 22 40 38 60 30 S100 22 120 30 V44 H0Z" class="fill-info" opacity=".35"/><path d="M0 34 C15 28 30 40 45 34 S75 28 90 34 S110 40 120 34 V44 H0Z" class="fill-primary" opacity=".5"/>'
+                }[value]) %>
+          </svg>
+          <span class="font-medium leading-tight"><%= name %></span>
+          <span class="text-xs opacity-70"><%= hint %></span>
+        </label>
+      <% end %>
+    </div>
+    <div class="grid gap-4 md:grid-cols-2">
+      <label class="flex flex-col gap-1" data-tip="appearance.intensity">
+        <span class="text-sm">Intensity</span>
+        <%= f.range_field :intensity, value: @appearance["intensity"], min: 0, max: 100, class: "range range-primary range-sm" %>
+      </label>
+      <label class="flex flex-col gap-1" data-tip="appearance.numbers">
+        <span class="text-sm">Show numbers</span>
+        <%= f.select :numbers, { "On hover" => "hover", "Always" => "always", "Never" => "never" }, { selected: @appearance["numbers"] }, class: "select select-sm w-full" %>
+      </label>
+    </div>
+    <label class="label gap-3 text-sm" data-tip="appearance.motion">
+      <%= f.hidden_field :follow_reduced_motion, value: "0", id: nil %>
+      <%= f.check_box :follow_reduced_motion, { checked: @appearance["follow_reduced_motion"], class: "checkbox checkbox-sm checkbox-primary" }, "1", nil %>
+      Follow my system's reduced-motion setting (draws a still picture instead of moving)
+    </label>
+  </section>
+
+  <section class="card bg-base-100 p-5 gap-4">
+    <h2 class="font-semibold">Background</h2>
+    <div class="grid gap-3 grid-cols-2 md:grid-cols-4" role="radiogroup" aria-label="Background" data-tip="appearance.background">
+      <% backgrounds.each do |value, name| %>
+        <label class="cursor-pointer rounded-box border-2 border-base-300 has-[:checked]:border-primary h-20 grid place-items-center font-medium bg-base-200 bg-<%= value %>">
+          <%= f.radio_button :background, value, checked: @appearance["background"] == value, class: "sr-only" %>
+          <%= name %>
+        </label>
+      <% end %>
+    </div>
+    <p class="text-xs opacity-70">Calm waves are only decoration. To make waves show the network, pick <em>Background waves</em> above.</p>
+  </section>
+
+  <section class="card bg-base-100 p-5 gap-3">
+    <h2 class="font-semibold">Theme</h2>
+    <div class="flex flex-wrap gap-6" role="radiogroup" aria-label="Theme" data-tip="appearance.theme">
+      <% themes.each do |value, name| %>
+        <label class="label gap-2 text-base-content"><%= f.radio_button :theme, value, checked: @appearance["theme"] == value, class: "radio radio-sm radio-primary" %> <%= name %></label>
+      <% end %>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <%= f.submit "Save", class: "btn btn-primary", data: { tip: "appearance.save" } %>
+    <%= button_tag "Use the default", type: :submit, name: :reset, value: 1, class: "btn btn-ghost", data: { tip: "appearance.reset" } %>
+    <% if Current.user.admin? %>
+      <%= button_tag "Save as everyone's default", type: :submit, name: :everyone, value: 1, class: "btn btn-outline", data: { tip: "appearance.everyone" } %>
+    <% end %>
+    <span class="text-sm opacity-70">Changes show as you pick them; Save keeps them.</span>
+  </div>
+<% end %>

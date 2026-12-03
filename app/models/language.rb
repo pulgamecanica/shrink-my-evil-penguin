@@ -18,9 +18,21 @@ module Language
     "Telugu" => "tel", "Thai" => "tha", "Turkish" => "tur", "Ukrainian" => "ukr", "Vietnamese" => "vie"
   }.freeze
 
+  ISO1 = {
+    "ara" => "ar", "ben" => "bn", "bul" => "bg", "cat" => "ca", "zho" => "zh", "hrv" => "hr", "ces" => "cs", "dan" => "da",
+    "nld" => "nl", "eng" => "en", "est" => "et", "fin" => "fi", "fra" => "fr", "deu" => "de", "ell" => "el", "heb" => "he",
+    "hin" => "hi", "hun" => "hu", "isl" => "is", "ind" => "id", "ita" => "it", "jpn" => "ja", "kor" => "ko", "lav" => "lv",
+    "lit" => "lt", "msa" => "ms", "mal" => "ml", "nor" => "no", "fas" => "fa", "pol" => "pl", "por" => "pt", "ron" => "ro",
+    "rus" => "ru", "srp" => "sr", "slk" => "sk", "slv" => "sl", "spa" => "es", "swe" => "sv", "tgl" => "tl", "tam" => "ta",
+    "tel" => "te", "tha" => "th", "tur" => "tr", "ukr" => "uk", "vie" => "vi"
+  }.freeze
+
   module_function
 
   def from_name(name) = NAMES[name.to_s]
+  def iso1(code) = ISO1.fetch(normalize(code), normalize(code))
+  def from_iso1(code) = ISO1.key(code.to_s.downcase) || normalize(code)
+  def name(code) = NAMES.key(normalize(code)) || (code.to_s.strip.empty? || code == "und" ? "Unknown" : code.to_s)
 
   def normalize(code)
     code = code.to_s.strip.downcase

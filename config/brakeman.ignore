@@ -1,0 +1,29 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "File Access",
+      "warning_code": 16,
+      "fingerprint": "0c5d658cb47bac88db5a373e0e5b0890a5d9b578b12504542570a5eb63f7c2fd",
+      "check_name": "SendFile",
+      "message": "Model attribute used in file name",
+      "file": "app/controllers/studio_controller.rb",
+      "line": 30,
+      "code": "send_file(Studio.dir(MediaFile.find(params[:id])).join(\"peaks.bin\"), :type => \"application/octet-stream\")",
+      "confidence": "Weak",
+      "note": "The path is the app's own storage folder for this media file (storage/studio/<id>/) plus a name the StudioPrepareJob wrote; nothing from the request reaches it (the key is checked against the manifest and its format)."
+    },
+    {
+      "warning_type": "File Access",
+      "warning_code": 16,
+      "fingerprint": "272c4e89b6cf78c6229e35dc8e2d64eb9a4d03c56a0f6b9cce0247126664ad7f",
+      "check_name": "SendFile",
+      "message": "Model attribute used in file name",
+      "file": "app/controllers/studio_controller.rb",
+      "line": 25,
+      "code": "send_file(Studio.dir(MediaFile.find(params[:id])).join(\"#{Array(Studio.manifest(MediaFile.find(params[:id])).dig(\"tracks\")).find do\n (_1[\"key\"] == params[:key]) and _1[\"file\"]\n end.dig(\"key\")}.srt\"), :type => \"text/plain; charset=utf-8\", :disposition => \"inline\")",
+      "confidence": "Weak",
+      "note": "The path is the app's own storage folder for this media file (storage/studio/<id>/) plus a name the StudioPrepareJob wrote; nothing from the request reaches it (the key is checked against the manifest and its format)."
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}

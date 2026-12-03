@@ -12,6 +12,9 @@ default: &default
     - queues: default
       threads: 3
       polling_interval: 1
+    - queues: studio
+      threads: 2
+      polling_interval: 1
 
 development:
   <<: *default
