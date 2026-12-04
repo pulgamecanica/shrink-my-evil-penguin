@@ -19,9 +19,13 @@ Rails.application.routes.draw do
     member do
       post :cancel
       post :retry
+      post :restart
       post :swap
     end
-    post :swap_all, on: :collection
+    collection do
+      post :swap_all
+      post :bulk
+    end
   end
   resources :replacements, only: %i[new create] do
     collection do

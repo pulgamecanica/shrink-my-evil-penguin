@@ -1,5 +1,5 @@
 class ShrinksController < ApplicationController
-  before_action :set_shrink, only: %i[show cancel retry swap]
+  before_action :set_shrink, only: %i[show cancel retry restart swap]
 
   def index
     shrinks = Shrink.includes(:media_file).order(updated_at: :desc)
@@ -13,14 +13,21 @@ class ShrinksController < ApplicationController
   end
 
   def cancel
-    return redirect_to(@shrink, alert: "It can't be cancelled at this point; use Retry.") unless @shrink.cancellable?
+    return redirect_to(@shrink, alert: "It can't be cancelled at this point; use Retry.") unless @shrink.cancel!(Current.user.email_address)
 
-    was_running = @shrink.running?
-    @shrink.update!(status: "cancelled", finished_at: Time.current)
-    @shrink.event!("Cancelled by #{Current.user.email_address}.", level: "warn")
-    CleanupShrinkJob.perform_later(@shrink) unless was_running
-    @shrink.broadcast
     redirect_back_or_to shrinks_path, notice: "Cancelled #{@shrink.name}. Nothing in the library was changed."
+  end
+
+  def restart
+    return redirect_back_or_to(shrinks_path, alert: "Only shrinks that need attention, before the swap, can be restarted.") unless @shrink.restart!(Current.user.email_address)
+
+    redirect_back_or_to shrinks_path, notice: "Restarting #{@shrink.name} from scratch."
+  end
+
+  def bulk
+    done = Shrink.where(id: params[:ids]).select { params[:act] == "restart" ? _1.restart!(Current.user.email_address) : _1.cancel!(Current.user.email_address) }
+    verb = params[:act] == "restart" ? "Restarting" : "Cancelled"
+    redirect_to shrinks_path, notice: "#{verb} #{helpers.pluralize(done.size, 'shrink')}."
   end
 
   def retry

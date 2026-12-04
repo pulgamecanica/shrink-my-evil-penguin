@@ -1,6 +1,10 @@
 <% stages = shrink.phase_stages %>
 <% current = stages.index(shrink.stage) || stages.size %>
 <li class="list-row items-center">
+  <% if shrink.status == "needs_attention" %>
+    <input type="checkbox" name="ids[]" value="<%= shrink.id %>" form="bulk-shrinks" class="checkbox checkbox-sm"
+           data-checkall-target="box" aria-label="Select <%= shrink.name %>">
+  <% end %>
   <div class="list-col-grow min-w-0 space-y-1.5">
     <div class="flex flex-wrap items-center gap-2">
       <%= link_to shrink.name, shrink_path(shrink), class: "link link-hover font-medium break-words min-w-0" %>
@@ -47,6 +51,10 @@
     <div class="flex gap-1">
       <% if shrink.status == "needs_attention" %>
         <%= button_to "Retry", retry_shrink_path(shrink), class: "btn btn-xs btn-primary" %>
+      <% end %>
+      <% if shrink.restartable? %>
+        <%= button_to "Restart", restart_shrink_path(shrink), class: "btn btn-xs",
+              data: { turbo_confirm: "Restart #{shrink.name} from scratch? The result so far is deleted and every step runs again; the library is untouched." } %>
       <% end %>
       <% if shrink.status == "ready" %>
         <%= button_to "Swap in", swap_shrink_path(shrink), class: "btn btn-xs btn-primary",
