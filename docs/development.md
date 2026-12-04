@@ -44,6 +44,6 @@ Design decisions and their reasons: [SPEC.md](https://github.com/pulgamecanica/s
 
 ## Releases
 
-`make release VERSION=x.y.z` tags and pushes; CI publishes the image to
-`ghcr.io/pulgamecanica/shrink-my-evil-penguin`. The documentation is published to GitHub Pages from the
+Every push to `main` publishes `ghcr.io/pulgamecanica/shrink-my-evil-penguin:latest` (and `:sha-<commit>`).
+`make release VERSION=x.y.z` tags and pushes; that also publishes `:x.y.z` and `:x.y`. The documentation is published to GitHub Pages from the
 `gh-pages` branch on every push to `main` that touches `docs/` or `mkdocs.yml`.
