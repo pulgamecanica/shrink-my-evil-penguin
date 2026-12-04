@@ -860,7 +860,8 @@ missing mount is noticed instead of filling an empty folder.</p>
    misconfigured; only the features that depend on a broken part are disabled.</li>
 </ol>
 <h2 id="updates">Updates<a class="headerlink" href="#updates" title="Permanent link">&para;</a></h2>
-<p>Each release (<code>v*</code> tag) publishes <code>ghcr.io/pulgamecanica/shrink-my-evil-penguin:{x.y.z, x.y, latest}</code>.
+<p>Every merge to <code>main</code> publishes <code>ghcr.io/pulgamecanica/shrink-my-evil-penguin:latest</code> (and <code>:sha-&lt;commit&gt;</code>);
+each <code>v*</code> tag also publishes <code>:x.y.z</code> and <code>:x.y</code>.
 In Coolify, <strong>Redeploy</strong> pulls the newest image (or set <code>SMEP_VERSION</code> to a specific one).</p>
 <p>Redeploying restarts the worker: a running encode or copy starts that step again (copies resume where they were).</p>
 

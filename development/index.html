@@ -827,8 +827,8 @@ app/jobs/      advance_shrink cleanup_shrink sweep_shrinks scan_library match_op
 </code></pre></div>
 <p>Design decisions and their reasons: <a href="https://github.com/pulgamecanica/shrink-my-evil-penguin/blob/main/SPEC.md">SPEC.md</a>.</p>
 <h2 id="releases">Releases<a class="headerlink" href="#releases" title="Permanent link">&para;</a></h2>
-<p><code>make release VERSION=x.y.z</code> tags and pushes; CI publishes the image to
-<code>ghcr.io/pulgamecanica/shrink-my-evil-penguin</code>. The documentation is published to GitHub Pages from the
+<p>Every push to <code>main</code> publishes <code>ghcr.io/pulgamecanica/shrink-my-evil-penguin:latest</code> (and <code>:sha-&lt;commit&gt;</code>).
+<code>make release VERSION=x.y.z</code> tags and pushes; that also publishes <code>:x.y.z</code> and <code>:x.y</code>. The documentation is published to GitHub Pages from the
 <code>gh-pages</code> branch on every push to <code>main</code> that touches <code>docs/</code> or <code>mkdocs.yml</code>.</p>
 
 
