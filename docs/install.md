@@ -82,7 +82,8 @@ Plain Docker works the same way: `docker compose up -d` next to a `.env` file.
 
 ## Updates
 
-Each release (`v*` tag) publishes `ghcr.io/pulgamecanica/shrink-my-evil-penguin:{x.y.z, x.y, latest}`.
+Every merge to `main` publishes `ghcr.io/pulgamecanica/shrink-my-evil-penguin:latest` (and `:sha-<commit>`);
+each `v*` tag also publishes `:x.y.z` and `:x.y`.
 In Coolify, **Redeploy** pulls the newest image (or set `SMEP_VERSION` to a specific one).
 
 Redeploying restarts the worker: a running encode or copy starts that step again (copies resume where they were).
