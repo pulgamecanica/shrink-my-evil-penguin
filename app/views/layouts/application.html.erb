@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-theme="dim">
+<html <%= tag.attributes(data: { theme: theme_attribute }) %>>
   <head>
     <title><%= [ content_for(:title), "ShrinkMyEvilPenguin" ].compact.join(" · ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,12 +13,38 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="min-h-screen bg-base-200">
+  <body class="min-h-screen bg-base-200 <%= "bg-#{appearance["background"]}" %>" data-controller="tip netdisplay"
+        data-action="keydown@window->tip#escape appearance:changed@window->netdisplay#sync turbo:morph@window->netdisplay#sync turbo:render@window->netdisplay#sync"
+        data-netdisplay-url-value="<%= telemetry_path %>" data-netdisplay-network-value="<%= authenticated? ? appearance["network"] : "off" %>"
+        data-netdisplay-intensity-value="<%= appearance["intensity"] %>" data-netdisplay-numbers-value="<%= appearance["numbers"] %>"
+        data-netdisplay-background-value="<%= appearance["background"] %>" data-netdisplay-follow-value="<%= appearance["follow_reduced_motion"] %>">
+    <canvas class="fixed inset-x-0 bottom-0 h-[38vh] w-full pointer-events-none z-0" aria-hidden="true" hidden data-netdisplay-target="waves"></canvas>
+    <canvas class="fixed right-0 top-16 h-[calc(100vh-4rem)] w-14 pointer-events-none z-0 border-l border-base-content/10" aria-hidden="true" hidden data-netdisplay-target="lines"></canvas>
     <%= render "layouts/nav" if authenticated? %>
-    <main class="mx-auto max-w-6xl p-4 md:p-6 space-y-4">
+    <main class="relative z-10 <%= content_for?(:wide) ? "px-4 py-3" : "mx-auto max-w-6xl p-4 md:p-6" %> space-y-4">
       <%= render "layouts/banners" if authenticated? %>
       <%= yield %>
     </main>
     <%= render "layouts/flash" %>
+    <div class="group fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-base-100/90 shadow px-3 py-1.5 text-xs font-mono"
+         role="status" tabindex="0" hidden data-netdisplay-target="pill" data-tip="appearance.pill">
+      <span class="size-2.5 rounded-full shrink-0 bg-base-content/30" data-netdisplay-target="dot"></span>
+      <span class="hidden" data-netdisplay-target="pillText"></span>
+    </div>
+    <script type="application/json" data-tip-target="data"><%= raw I18n.t("tips").to_json.gsub("</", "<\\/") %></script>
+    <div role="tooltip" hidden class="fixed z-[60] w-[22rem] flex flex-col gap-1.5 rounded-box bg-neutral text-neutral-content shadow-xl p-3 leading-normal"
+         data-tip-target="bubble" data-action="mouseenter->tip#keep mouseleave->tip#hide"></div>
+    <template data-tip-target="template">
+    <dialog class="modal" data-tip-target="dialog" data-action="click->tip#backdrop">
+      <div class="modal-box max-w-4xl h-[80vh] p-0 flex flex-col">
+        <div class="flex items-center gap-3 px-5 py-3 border-b border-base-300">
+          <h2 class="font-bold grow">Docs</h2>
+          <a class="link link-primary text-sm" data-tip-target="full" target="_blank" href="/docs/subtitle-studio">Open full page ↗</a>
+          <button type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="Close" data-action="tip#close">✕</button>
+        </div>
+        <div class="grow overflow-y-auto px-5 py-4" data-doc-scroll data-tip-target="content"></div>
+      </div>
+    </dialog>
+    </template>
   </body>
 </html>

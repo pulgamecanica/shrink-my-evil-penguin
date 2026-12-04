@@ -1,0 +1,59 @@
+<%= render "shared/page_header", title: "Subtitle Studio", subtitle: "Watch, retime and fix subtitles next to the video. Saved as subtitle files; the video is never changed." do %>
+  <button type="button" class="btn btn-ghost btn-sm" data-action="tip#docs" data-doc="subtitle-studio" data-tip="studio.help"><%= icon "circle-help" %> Docs</button>
+<% end %>
+
+<div class="hidden max-[1279px]:flex alert alert-info alert-soft">
+  <%= icon "monitor" %> The editor needs a screen at least 1280 px wide. You can still find titles here.
+</div>
+
+<%= form_with url: subtitles_path, method: :get, data: { controller: "autosubmit", turbo_frame: "studio-results", turbo_action: "replace" }, class: "block" do %>
+  <label class="input input-lg w-full" data-tip="studio.search">
+    <%= icon "search", "size-5 opacity-60" %>
+    <input type="search" name="q" value="<%= @query %>" placeholder="Search a movie or episode by name…" autofocus autocomplete="off"
+           data-action="input->autosubmit#submit" aria-label="Search by name">
+  </label>
+<% end %>
+
+<%= turbo_frame_tag "studio-results", target: "_top" do %>
+  <% if @results %>
+    <section class="space-y-3">
+      <h2 class="font-semibold"><%= pluralize(@results.sum { _1[:files].size }, "file") %> matching “<%= @query %>”</h2>
+      <% if @results.empty? %>
+        <p class="opacity-70">Nothing in the library matches. Names come from the files on disk; try fewer words.</p>
+      <% end %>
+      <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <%= render partial: "studio/project", collection: @results, locals: { open: true } %>
+      </div>
+    </section>
+  <% end %>
+<% end %>
+
+<% if @recent.any? %>
+  <section class="space-y-3">
+    <h2 class="font-semibold flex items-center gap-2"><%= icon "clock", "size-4 opacity-70" %> Recent</h2>
+    <div class="flex gap-3 overflow-x-auto pb-1">
+      <% @recent.each do |file| %>
+        <%= link_to studio_path(file), class: "card bg-base-100 hover:bg-base-300 shrink-0 w-64 p-4 gap-1 transition-colors", data: { tip: "studio.recent" } do %>
+          <span class="text-xs opacity-60 flex items-center gap-1"><%= icon(file.library == "show" ? "tv" : "clapperboard", "size-3.5") %> <%= Studio.title_of(file)[:name] %></span>
+          <span class="font-medium line-clamp-2"><%= File.basename(file.path, ".*") %></span>
+          <span class="text-xs opacity-60"><%= time_ago_in_words(@activity[file.id]) %> ago<%= " · #{pluralize(@saves[file.id], 'save')}" if @saves[file.id] %></span>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<section class="space-y-3">
+  <h2 class="font-semibold flex items-center gap-2"><%= icon "folder", "size-4 opacity-70" %> Projects</h2>
+  <% if @projects.empty? %>
+    <div class="card bg-base-100 p-8 items-center text-center gap-2">
+      <%= icon "captions", "size-10 text-primary" %>
+      <p class="font-medium">No projects yet</p>
+      <p class="opacity-70 max-w-md">Search a movie or episode above (or hover a file in the Library → <em>subtitles…</em>). Every title you open or save here shows up as a project.</p>
+    </div>
+  <% else %>
+    <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <%= render partial: "studio/project", collection: @projects, locals: { open: false } %>
+    </div>
+  <% end %>
+</section>

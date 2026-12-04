@@ -11,13 +11,21 @@
 
 <% { "Needs attention" => @attention, "Working" => @working, "Ready to swap" => @ready, "Finished" => @finished }.each do |title, shrinks| %>
   <% next if shrinks.empty? %>
-  <section class="card bg-base-100 shadow-sm">
+  <section class="card bg-base-100 shadow-sm" <%= 'data-controller=checkall' if title == "Needs attention" %>>
     <div class="card-body p-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="card-title text-base"><%= title %> <span class="badge badge-sm badge-ghost"><%= shrinks.size %></span></h2>
         <% if title == "Ready to swap" && shrinks.size > 1 %>
           <%= button_to "Swap all #{shrinks.size}", swap_all_shrinks_path, class: "btn btn-sm btn-primary",
                 data: { turbo_confirm: "Swap in all #{shrinks.size} files? #{ShrinksHelper::SWAP_CONFIRM}" } %>
+        <% end %>
+        <% if title == "Needs attention" %>
+          <%= form_with url: bulk_shrinks_path, id: "bulk-shrinks", class: "flex items-center gap-2",
+                data: { turbo_confirm: "Apply to the selected shrinks? The library is untouched either way." } do |f| %>
+            <label class="label text-sm"><input type="checkbox" class="checkbox checkbox-sm" data-action="checkall#toggle"> All</label>
+            <%= f.select :act, [ [ "Cancel selected", "cancel" ], [ "Restart selected from scratch", "restart" ] ], {}, class: "select select-sm w-auto" %>
+            <%= f.submit "Apply", class: "btn btn-sm" %>
+          <% end %>
         <% end %>
       </div>
       <% if title == "Ready to swap" %>

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @source not "./daisyui{,*}.mjs";
 @plugin "./daisyui.mjs" {
-  themes: dim --default;
+  themes: light --default, dim --prefersdark;
 }
 
 /* Flash toasts fade out on their own; no JS needed. */
@@ -13,3 +13,23 @@
 .fieldset { min-width: 0; }
 .fieldset .label { white-space: normal; align-items: flex-start; }
 .fieldset .label > .toggle, .fieldset .label > .checkbox { flex-shrink: 0; }
+
+/* Docs rendered from docs/*.md (the page and the docs window). */
+.doc { line-height: 1.65; }
+.doc h1 { font-size: 1.875rem; font-weight: 700; margin-bottom: 0.75rem; }
+.doc h2 { font-size: 1.35rem; font-weight: 600; margin: 2rem 0 0.75rem; scroll-margin-top: 1rem; }
+.doc h2:first-of-type { margin-top: 0.5rem; }
+.doc p, .doc ul, .doc table { margin-bottom: 0.9rem; }
+.doc ul { list-style: disc; padding-left: 1.5rem; }
+.doc li { margin-bottom: 0.35rem; }
+.doc strong { font-weight: 600; }
+.doc code { font-family: ui-monospace, monospace; font-size: 0.9em; padding: 0.1em 0.35em; border-radius: 0.25rem; background: var(--color-base-200); }
+.doc table { border-collapse: collapse; }
+.doc th, .doc td { border: 1px solid var(--color-base-300); padding: 0.35rem 0.75rem; text-align: left; }
+
+/* Appearance › Background. The network display draws behind the content (z-0); nav and main sit above (z-10+). */
+.bg-soft { background-image: radial-gradient(circle at 15% 0%, color-mix(in oklab, var(--color-primary) 12%, transparent), transparent 55%),
+  radial-gradient(circle at 95% 100%, color-mix(in oklab, var(--color-info) 9%, transparent), transparent 50%); background-attachment: fixed; }
+.bg-texture { background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-base-content) 4%, transparent) 0 2px, transparent 2px 9px); }
+body.net-lines > main { padding-right: 4.5rem; }
+body.net-lines [data-netdisplay-target=pill] { right: 4.5rem; }

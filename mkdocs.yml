@@ -9,6 +9,8 @@ nav:
   - Home: index.md
   - Install: install.md
   - Using it: usage.md
+  - Subtitle Studio: subtitle-studio.md
+  - Appearance: appearance.md
   - How a file changes: pipeline.md
   - Configuration: configuration.md
   - Troubleshooting: troubleshooting.md

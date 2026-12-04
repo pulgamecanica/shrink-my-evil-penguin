@@ -1,4 +1,4 @@
-<nav class="navbar bg-base-100 shadow-sm px-4 gap-2">
+<nav class="navbar bg-base-100 shadow-sm px-4 gap-2 relative z-20">
   <div class="flex-1 flex items-center gap-2">
     <%= link_to root_path, class: "btn btn-ghost text-lg font-bold" do %>🐧 ShrinkMyEvilPenguin<% end %>
     <ul class="menu menu-horizontal gap-1">
@@ -18,6 +18,11 @@
           <% if (running = Shrink.where(status: %w[running queued waiting_storage]).count).positive? %><span class="badge badge-xs badge-primary"><%= running %></span><% end %>
         <% end %>
       </li>
+      <li>
+        <%= link_to subtitles_path, class: ("menu-active" if request.path.start_with?(subtitles_path, "/studio/")) do %>
+          <%= icon "captions" %> Subtitles
+        <% end %>
+      </li>
       <li><%= nav_link "Presets", presets_path, "sliders-horizontal" %></li>
       <% if Current.user.admin? %>
         <li><%= nav_link "Settings", "/settings", "settings" %></li>
@@ -26,7 +31,12 @@
     </ul>
   </div>
   <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 px-2 py-1 border border-base-300 rounded-lg" hidden data-netdisplay-target="nav" data-tip="appearance.nav">
+      <canvas class="w-28 h-5" aria-hidden="true" data-netdisplay-target="navCanvas"></canvas>
+      <span class="font-mono text-xs whitespace-nowrap" data-netdisplay-target="navText"></span>
+    </div>
     <span class="text-sm opacity-70 hidden md:inline"><%= Current.user.email_address %></span>
+    <%= link_to edit_appearance_path, class: "btn btn-ghost btn-sm btn-square", title: "Appearance", data: { tip: "appearance.link" } do %><%= icon "palette" %><% end %>
     <%= button_to session_path, method: :delete, class: "btn btn-ghost btn-sm", title: "Sign out" do %>
       <%= icon "log-out" %>
     <% end %>

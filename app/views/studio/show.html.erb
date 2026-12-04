@@ -1,0 +1,235 @@
+<% content_for :title, "Subtitles · #{@file.name}" %>
+<% content_for :wide, true %>
+<% audio_index = Array(@file.probe&.dig("streams")).find { _1["codec_type"] == "audio" }&.dig("index") %>
+<% fps = Array(@file.probe&.dig("streams")).find { _1["codec_type"] == "video" }&.dig("r_frame_rate").to_s.split("/").map(&:to_f).then { _1.size == 2 && _1[1].positive? ? _1[0] / _1[1] : 23.976 } %>
+
+<div class="hidden max-[1279px]:flex flex-col items-start gap-4 max-w-md mx-auto py-16">
+  <%= icon "monitor", "size-14 text-primary" %>
+  <h1 class="text-2xl font-bold">Subtitle Studio needs a bigger screen</h1>
+  <p>Editing timings needs the video, the tracks and the timeline side by side. Open it on a computer, at least 1280 px wide.</p>
+  <p class="opacity-70">Everything else (Library, Shrinks, Health) works here.</p>
+  <%= link_to "Back to Library", root_path, class: "btn" %>
+</div>
+
+<div class="max-[1279px]:hidden space-y-3" data-controller="studio"
+     data-studio-file-id-value="<%= @file.id %>"
+     data-studio-status-url-value="<%= studio_status_path(@file) %>"
+     data-studio-track-url-value="<%= studio_track_path(@file, key: "__KEY__") %>"
+     data-studio-peaks-url-value="<%= studio_peaks_path(@file) %>"
+     data-studio-hls-url-value="<%= studio_path(@file) %>/hls/"
+     data-studio-stop-url-value="<%= studio_stop_path(@file) %>"
+     data-studio-versions-url-value="<%= studio_versions_path(@file) %>"
+     data-studio-jellyfin-id-value="<%= @jellyfin_id %>"
+     data-studio-audio-index-value="<%= audio_index %>"
+     data-studio-fps-value="<%= fps %>"
+     data-studio-duration-value="<%= @file.duration.to_f %>"
+     data-action="keydown@window->studio#key beforeunload@window->studio#beforeUnload turbo:before-visit@window->studio#beforeVisit">
+
+  <header class="flex flex-wrap items-center gap-3 pb-3 border-b border-base-300">
+    <div class="min-w-0">
+      <%= link_to "← Subtitle Studio", subtitles_path, class: "link link-hover text-xs opacity-70" %>
+      <h1 class="text-lg font-semibold truncate"><%= @file.name %></h1>
+      <p class="text-xs opacity-70" data-studio-target="summary">Loading tracks…</p>
+    </div>
+    <span class="grow"></span>
+    <button type="button" class="badge badge-warning badge-soft h-8 cursor-pointer" data-studio-target="problems" data-action="studio#nextProblem" data-tip="studio.problems" hidden></button>
+    <span class="text-xs opacity-70" tabindex="0" data-studio-target="unsaved" data-tip="studio.unsaved"></span>
+    <button type="button" class="btn btn-ghost btn-square border-base-300" aria-label="Docs" data-action="tip#docs" data-doc="subtitle-studio" data-tip="studio.help"><%= icon "circle-help" %></button>
+    <button type="button" class="btn btn-outline border-base-300" data-action="studio#openVersions" data-tip="studio.versions"><%= icon "history" %> Versions</button>
+    <button type="button" class="btn btn-primary" data-studio-target="save" data-action="studio#save" data-tip="studio.save" disabled>Save</button>
+  </header>
+
+  <% if @jellyfin_error || @jellyfin_id.blank? %>
+    <div role="alert" class="alert alert-warning alert-soft">
+      <%= icon "triangle-alert" %>
+      <span><%= @jellyfin_error ? "Jellyfin didn't answer (#{@jellyfin_error}), so there's no video." : "This file isn't in Jellyfin (yet), so there's no video." %>
+        Subtitles can still be edited and saved. <%= link_to "Jellyfin settings", "/settings/integrations", class: "link" if Current.user.admin? %></span>
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-[minmax(560px,1fr)_minmax(520px,1fr)] gap-4">
+    <section aria-label="Player" class="flex flex-col gap-2 min-w-0">
+      <div class="relative aspect-video bg-black rounded-box overflow-hidden flex items-end justify-center">
+        <video class="absolute inset-0 size-full" data-studio-target="video" playsinline
+               data-action="timeupdate->studio#tick play->studio#playState pause->studio#playState"></video>
+        <p class="relative mb-6 px-4 text-center text-white text-2xl leading-snug whitespace-pre-line [text-shadow:0_2px_4px_#000]" data-studio-target="overlay"></p>
+        <div class="absolute inset-0 grid place-items-center bg-base-300/80" data-studio-target="loading">
+          <div class="w-80 space-y-2 text-center">
+            <p data-studio-target="loadingText">Reading subtitles and audio from the disk…</p>
+            <progress class="progress progress-primary w-full" value="0" max="1" data-studio-target="loadingBar"></progress>
+            <p class="text-xs opacity-70">Only the first time: a movie usually takes a minute or two. After that it opens instantly.</p>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn btn-square" aria-label="Step back" data-action="studio#stepBack" data-tip="studio.step_button"><%= icon "chevron-left" %></button>
+        <button type="button" class="btn btn-primary w-14" aria-label="Play" data-studio-target="play" data-action="studio#togglePlay" data-tip="studio.play"><%= icon "play" %></button>
+        <button type="button" class="btn btn-square" aria-label="Step forward" data-action="studio#stepForward" data-tip="studio.step_button"><%= icon "chevron-right" %></button>
+        <button type="button" class="btn" aria-pressed="false" data-studio-target="loop" data-action="studio#toggleLoop" data-tip="studio.loop"><%= icon "repeat" %> Loop cue</button>
+        <button type="button" class="btn w-16" data-studio-target="speed" data-action="studio#cycleSpeed" data-tip="studio.speed">1×</button>
+        <span class="grow"></span>
+        <input type="text" class="input input-ghost font-mono text-xl w-44 text-right" aria-label="Playhead time" data-studio-target="timecode" data-action="change->studio#jumpTo" data-tip="studio.timecode" value="00:00:00.000">
+      </div>
+
+      <div aria-label="Cue" class="bg-base-100 rounded-box p-3 space-y-2" data-studio-target="inspector">
+        <div class="flex justify-between font-semibold"><span data-studio-target="cueTitle">No cue selected</span><span class="font-mono font-normal opacity-70" data-studio-target="cueDuration"></span></div>
+        <div class="flex flex-wrap items-end gap-2">
+          <label class="text-xs opacity-80 flex flex-col gap-1" data-tip="studio.start">Start
+            <input class="input input-sm font-mono w-36" data-studio-target="start" data-action="change->studio#editTime" data-field="start" disabled>
+          </label>
+          <label class="text-xs opacity-80 flex flex-col gap-1" data-tip="studio.end">End
+            <input class="input input-sm font-mono w-36" data-studio-target="end" data-action="change->studio#editTime" data-field="end" disabled>
+          </label>
+          <label class="text-xs opacity-80 flex flex-col gap-1 grow min-w-64" data-tip="studio.text">Text
+            <textarea rows="2" class="textarea textarea-sm w-full text-sm" data-studio-target="text" data-action="focus->studio#textFocus input->studio#editText" disabled></textarea>
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="badge badge-sm" tabindex="0" data-studio-target="cps" data-tip="studio.cps"></span>
+          <span class="badge badge-sm" tabindex="0" data-studio-target="chars" data-tip="studio.chars"></span>
+          <span class="badge badge-sm" tabindex="0" data-studio-target="gap" data-tip="studio.gap"></span>
+          <span class="grow"></span>
+          <button type="button" class="btn btn-sm" data-action="studio#split" data-tip="studio.split">Split</button>
+          <button type="button" class="btn btn-sm" data-action="studio#merge" data-tip="studio.merge">Merge next</button>
+          <button type="button" class="btn btn-sm" data-action="studio#addCue" data-tip="studio.add_cue">New cue</button>
+          <button type="button" class="btn btn-sm" data-action="studio#deleteCue" data-tip="studio.delete_cue">Delete</button>
+          <button type="button" class="btn btn-sm" data-action="studio#openShift" data-tip="studio.shift">Shift…</button>
+          <button type="button" class="btn btn-sm" data-action="studio#openCopy" data-tip="studio.copy">Copy timing from…</button>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Tracks" class="relative min-w-0">
+      <div class="absolute inset-0 flex flex-col gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" class="btn btn-ghost btn-sm shrink-0" aria-expanded="true" data-studio-target="tabsToggle" data-action="studio#toggleTabs" data-tip="studio.tabs">
+            <span class="transition-transform" data-studio-target="chevron"><%= icon "chevron-down" %></span> Tracks <span class="badge badge-sm" data-studio-target="trackCount">0</span>
+          </button>
+          <div class="flex items-center gap-2 overflow-x-auto grow min-w-0 py-0.5 [scrollbar-width:thin]">
+            <div class="flex items-center gap-2" data-studio-target="tabs"></div>
+            <button type="button" class="btn btn-sm border border-dashed border-base-content/30 text-primary rounded-full shrink-0 sticky right-0 bg-base-200 shadow-[-12px_0_10px_var(--color-base-200)]" data-action="studio#openAdd" data-tip="studio.add">+ Track</button>
+          </div>
+        </div>
+        <div class="flex gap-2 grow min-h-0">
+          <div class="grow min-w-0 overflow-x-auto">
+            <div class="grid h-full" data-studio-target="columns"></div>
+          </div>
+          <div class="flex gap-2" data-studio-target="rails"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section aria-label="Timeline" class="bg-base-100 rounded-box p-3 space-y-1.5 relative select-none" data-action="wheel->studio#wheel">
+    <div class="flex flex-wrap items-center gap-4 pb-2 mb-1 border-b border-base-300">
+      <span class="font-semibold">Timeline</span>
+      <div role="group" aria-label="Zoom" class="flex items-center gap-1.5" data-tip="studio.zoom">
+        <span class="text-xs opacity-70">Zoom</span>
+        <button type="button" class="btn btn-sm btn-square" aria-label="Zoom out" data-action="studio#zoomOut"><%= icon "minus" %></button>
+        <select class="select select-sm w-36" aria-label="Visible time" data-studio-target="zoom" data-action="studio#pickZoom">
+          <% [ 2, 5, 10, 20, 60, 300, 900 ].each do |s| %><option value="<%= s %>" <%= "selected" if s == 20 %>><%= s < 60 ? "#{s} s" : "#{s / 60} min" %> visible</option><% end %>
+        </select>
+        <button type="button" class="btn btn-sm btn-square" aria-label="Zoom in" data-action="studio#zoomIn"><%= icon "plus" %></button>
+      </div>
+      <div role="group" aria-label="Step" class="flex items-center gap-1.5" data-tip="studio.step">
+        <span class="text-xs opacity-70">Step</span>
+        <div class="join" data-studio-target="steps">
+          <% { "frame" => "1 frame", "0.1" => "0.1 s", "1" => "1 s", "5" => "5 s", "cue" => "1 cue" }.each do |value, label| %>
+            <button type="button" class="btn btn-sm join-item <%= "btn-primary" if value == "frame" %>" aria-pressed="<%= value == "frame" %>" data-value="<%= value %>" data-action="studio#pickStep"><%= label %></button>
+          <% end %>
+        </div>
+      </div>
+      <span class="grow"></span>
+      <span class="text-xs opacity-60">Ctrl + wheel zooms · Shift + wheel scrolls</span>
+    </div>
+    <div class="flex h-5 cursor-pointer" data-action="pointerdown->studio#scrub" data-tip="studio.ruler">
+      <span class="w-16 shrink-0"></span>
+      <div class="relative grow font-mono text-[11px] opacity-60" data-studio-target="ruler"></div>
+    </div>
+    <div class="flex items-center gap-2" data-tip="studio.wave">
+      <span class="w-14 text-[11px] opacity-70">Audio</span>
+      <canvas class="grow h-12 min-w-0" data-studio-target="wave" data-action="pointerdown->studio#scrub"></canvas>
+    </div>
+    <div class="space-y-1.5" data-studio-target="rows"></div>
+    <div class="absolute top-[3.6rem] bottom-2.5 left-[4.75rem] right-3 pointer-events-none" data-studio-target="track">
+      <span class="absolute top-4 bottom-0 w-0.5 -ml-px bg-secondary" data-studio-target="line"></span>
+      <button type="button" role="slider" aria-label="Playhead" aria-valuemin="0" aria-valuemax="100"
+              class="absolute top-0 -translate-x-1/2 w-6 h-5 flex justify-center pointer-events-auto cursor-grab active:cursor-grabbing touch-none"
+              data-studio-target="handle" data-action="pointerdown->studio#scrub keydown->studio#nudge" data-tip="studio.playhead">
+        <svg aria-hidden="true" width="20" height="17" viewBox="0 0 20 17"><path d="M1.5 1.5 H18.5 L10 15.5 Z" fill="#0c0f14" class="stroke-secondary" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+      </button>
+    </div>
+  </section>
+
+  <dialog class="modal" data-studio-target="addDialog" data-action="click->studio#backdrop">
+    <div class="modal-box space-y-2">
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-3 top-3" aria-label="Close"><%= icon "x" %></button></form>
+      <h2 class="text-lg font-bold">Add a track</h2>
+      <p class="text-xs opacity-70">In the video file</p>
+      <div class="space-y-2" data-studio-target="addList"></div>
+      <p class="text-xs opacity-70 pt-2">Other sources</p>
+      <label class="btn btn-block justify-between font-normal">Import a file… <span class="opacity-60 text-xs">.srt .vtt .ass</span>
+        <input type="file" accept=".srt,.vtt,.ass,.ssa" class="hidden" data-action="studio#importFile">
+      </label>
+      <div class="flex gap-2 items-end">
+        <label class="flex flex-col gap-1 text-xs grow">New empty track in
+          <select class="select select-sm w-full" data-studio-target="newLang">
+            <% Language::NAMES.values.uniq.map { [ Language.name(_1), _1 ] }.sort.each do |name, code| %><option value="<%= code %>" <%= "selected" if code == "eng" %>><%= name %></option><% end %>
+          </select>
+        </label>
+        <label class="label text-xs"><input type="checkbox" class="checkbox checkbox-sm" data-studio-target="newForced"> forced</label>
+        <button type="button" class="btn btn-sm" data-action="studio#newTrack">Create</button>
+      </div>
+      <p class="text-xs opacity-60 pt-2">Esc or click outside to close</p>
+    </div>
+  </dialog>
+
+  <dialog class="modal" data-studio-target="versionsDialog" data-action="click->studio#backdrop">
+    <div class="modal-box max-w-2xl space-y-3">
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-3 top-3" aria-label="Close"><%= icon "x" %></button></form>
+      <h2 class="text-lg font-bold">Versions of <span data-studio-target="versionsName"></span></h2>
+      <div class="space-y-2" data-studio-target="versionsList"></div>
+    </div>
+  </dialog>
+
+  <dialog class="modal" data-studio-target="shiftDialog" data-action="click->studio#backdrop">
+    <div class="modal-box space-y-4">
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-3 top-3" aria-label="Close"><%= icon "x" %></button></form>
+      <h2 class="text-lg font-bold">Shift timings</h2>
+      <div class="flex flex-wrap gap-2 items-end">
+        <label class="flex flex-col gap-1 text-xs">Move by (seconds, minus = earlier)
+          <input type="number" step="0.001" value="0" class="input input-sm w-40" data-studio-target="shiftBy">
+        </label>
+        <label class="flex flex-col gap-1 text-xs">Which cues
+          <select class="select select-sm" data-studio-target="shiftScope">
+            <option value="one">This cue</option><option value="after">This cue and every later one</option><option value="all">The whole track</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-sm btn-primary" data-action="studio#shift">Shift</button>
+      </div>
+      <div class="divider my-0">or fix drift (two-point sync)</div>
+      <p class="text-xs opacity-70">Pick two cues far apart and type when each should really start. Everything is stretched to fit.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="flex flex-col gap-1 text-xs">First cue number<input type="number" min="1" class="input input-sm" data-studio-target="syncA"></label>
+        <label class="flex flex-col gap-1 text-xs">Should start at<input class="input input-sm font-mono" placeholder="00:01:02.500" data-studio-target="syncATime"></label>
+        <label class="flex flex-col gap-1 text-xs">Second cue number<input type="number" min="1" class="input input-sm" data-studio-target="syncB"></label>
+        <label class="flex flex-col gap-1 text-xs">Should start at<input class="input input-sm font-mono" placeholder="01:45:10.000" data-studio-target="syncBTime"></label>
+      </div>
+      <button type="button" class="btn btn-sm btn-primary" data-action="studio#sync">Sync</button>
+    </div>
+  </dialog>
+
+  <dialog class="modal" data-studio-target="copyDialog" data-action="click->studio#backdrop">
+    <div class="modal-box space-y-3">
+      <form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-3 top-3" aria-label="Close"><%= icon "x" %></button></form>
+      <h2 class="text-lg font-bold">Copy timing from another track</h2>
+      <label class="flex flex-col gap-1 text-xs">From<select class="select select-sm w-full" data-studio-target="copyFrom"></select></label>
+      <label class="flex flex-col gap-1 text-xs">Which cues
+        <select class="select select-sm w-full" data-studio-target="copyScope">
+          <option value="one">This cue (from the cue that overlaps it most)</option><option value="all">Every cue, matched by order</option>
+        </select>
+      </label>
+      <button type="button" class="btn btn-sm btn-primary" data-action="studio#copyTiming">Copy</button>
+    </div>
+  </dialog>
+</div>

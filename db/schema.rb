@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_235910) do
   create_table "health_checks", force: :cascade do |t|
     t.string "key", null: false
     t.string "status", null: false
@@ -62,6 +62,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_000000) do
     t.string "requested_by"
     t.datetime "requested_at"
     t.datetime "matched_at"
+    t.string "jellyfin_id"
     t.index ["path"], name: "index_media_files_on_path", unique: true
   end
 
@@ -137,12 +138,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_000000) do
     t.index ["operation_id"], name: "index_shrinks_on_operation_id"
   end
 
+  create_table "subtitle_versions", force: :cascade do |t|
+    t.integer "media_file_id"
+    t.integer "user_id"
+    t.string "path", null: false
+    t.text "body", null: false
+    t.string "note"
+    t.string "status", default: "pending", null: false
+    t.string "error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["media_file_id"], name: "index_subtitle_versions_on_media_file_id"
+    t.index ["path"], name: "index_subtitle_versions_on_path"
+    t.index ["user_id"], name: "index_subtitle_versions_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email_address", null: false
     t.string "password_digest", null: false
     t.boolean "admin", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "appearance", default: {}, null: false
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
@@ -152,4 +169,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_000000) do
   add_foreign_key "shrink_events", "shrinks", on_delete: :cascade
   add_foreign_key "shrinks", "media_files"
   add_foreign_key "shrinks", "operations"
+  add_foreign_key "subtitle_versions", "media_files", on_delete: :nullify
+  add_foreign_key "subtitle_versions", "users", on_delete: :nullify
 end

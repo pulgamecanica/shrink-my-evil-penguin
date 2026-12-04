@@ -1,0 +1,23 @@
+<% files = project[:files] %>
+<% if project[:kind] == "movie" && files.one? %>
+  <%= link_to studio_path(files.first), class: "card bg-base-100 hover:bg-base-300 p-4 gap-1 transition-colors" do %>
+    <span class="flex items-center gap-2 font-medium"><%= icon "clapperboard", "size-4 text-primary shrink-0" %> <span class="truncate"><%= project[:name] %></span></span>
+    <span class="text-xs opacity-60 truncate"><%= File.basename(files.first.path) %></span>
+    <span class="text-xs opacity-60"><%= project[:last] ? "#{time_ago_in_words(project[:last])} ago" : "Movie" %><%= " · #{pluralize(@saves[files.first.id], 'save')}" if @saves[files.first.id] %></span>
+  <% end %>
+<% else %>
+  <details class="card bg-base-100 group" <%= "open" if open %>>
+    <summary class="p-4 cursor-pointer list-none flex flex-col gap-1 hover:bg-base-300 rounded-box">
+      <span class="flex items-center gap-2 font-medium"><%= icon(project[:kind] == "show" ? "tv" : "folder", "size-4 text-primary shrink-0") %> <span class="truncate grow"><%= project[:name] %></span>
+        <span class="opacity-60 transition-transform group-open:rotate-180"><%= icon "chevron-down" %></span></span>
+      <span class="text-xs opacity-60"><%= project[:kind] == "show" ? "Series" : "Movie" %> · <%= pluralize(files.size, project[:kind] == "show" ? "episode" : "file") %><%= " · #{time_ago_in_words(project[:last])} ago" if project[:last] %></span>
+    </summary>
+    <ul class="menu menu-sm w-full pt-0">
+      <% files.each do |file| %>
+        <li><%= link_to studio_path(file), class: "justify-between" do %>
+          <span class="truncate"><%= File.basename(file.path, ".*") %></span><% if @saves[file.id] %><span class="badge badge-xs badge-primary badge-soft"><%= pluralize(@saves[file.id], "save") %></span><% end %>
+        <% end %></li>
+      <% end %>
+    </ul>
+  </details>
+<% end %>

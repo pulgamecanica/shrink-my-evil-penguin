@@ -1,0 +1,276 @@
+en:
+  tips:
+    studio:
+      search:
+        title: Find a title
+        doc: subtitle-studio#opening-the-studio
+        body: >-
+          Type part of a movie, series or episode name (at least two letters). Results are grouped by movie or series;
+          click a file to open it in the editor.
+      recent:
+        title: Recently opened
+        doc: subtitle-studio#opening-the-studio
+        body: The titles you opened or saved last, newest first. Click to continue where you left off.
+      save:
+        title: Save track
+        key: Ctrl+S
+        doc: subtitle-studio#saving-and-versions
+        body: >-
+          Writes the track you are editing as a subtitle file next to the video, named the way Jellyfin expects
+          (Movie (Year).en.srt). The video file is never changed. Every save is kept under Versions, and Jellyfin is
+          asked to refresh the title so the new subtitles show up.
+      versions:
+        title: Versions
+        doc: subtitle-studio#saving-and-versions
+        body: >-
+          Every earlier save of this track, with when and who. The file as it was before the Studio first touched it is
+          kept too. Load a version into the editor, then Save to write it back.
+      problems:
+        title: Problems
+        doc: subtitle-studio#checks-and-problems
+        body: >-
+          Cues in the edited track that break a check: too fast to read, lines too long, cues overlapping or almost
+          touching, empty text. Click to jump to the next one; they are also marked in the columns and on the timeline.
+      unsaved:
+        title: Unsaved changes
+        doc: subtitle-studio#saving-and-versions
+        body: >-
+          Edits not written to disk yet, across all tracks. They survive switching tracks, but leaving the page asks
+          first. Ctrl+Z undoes them one by one.
+      help:
+        title: Docs
+        key: "?"
+        doc: subtitle-studio#overview
+        body: Opens the documentation for everything in the Subtitle Studio, including all keyboard shortcuts.
+      tabs:
+        title: Track tabs
+        doc: subtitle-studio#tracks
+        body: >-
+          Shows or hides the row of track tabs above the columns. Folded away, you still switch tracks by clicking a
+          column's title, and + Track stays available. The row scrolls sideways when there are many tracks.
+      tab:
+        title: Track
+        doc: subtitle-studio#tracks
+        body: >-
+          Click to edit this track. Only one track is edited at a time (marked with the pencil); the others stay
+          read-only so you can compare them or copy their timings. Unsaved changes are kept when you switch.
+      eye:
+        title: Hide or show
+        doc: subtitle-studio#tracks
+        body: >-
+          Hides this track's column and timeline row without unloading it. A hidden track appears as a thin tab at the
+          right edge of the columns; click it to show the track again.
+      add:
+        title: Add track
+        doc: subtitle-studio#tracks
+        body: >-
+          Show another subtitle track from the video file, import a file from your computer (.srt, .vtt, .ass) or start
+          a new empty track in a language you pick. There is no limit on how many tracks are open.
+      rail:
+        title: Hidden track
+        doc: subtitle-studio#tracks
+        body: This track is loaded but hidden. Click to show its column and timeline row again.
+      grip:
+        title: Resize column
+        doc: subtitle-studio#tracks
+        body: >-
+          Drag to make this column wider or narrower; its neighbour gives or takes the space. Columns are never
+          narrower than 180 px. Widths are remembered for this title in this browser.
+      play:
+        title: Play / pause
+        key: Space
+        doc: subtitle-studio#player
+        body: >-
+          Starts or stops the video. L plays (press again to go faster), K pauses, J jumps back 5 seconds.
+      step_button:
+        title: Step back / forward
+        key: ", ."
+        doc: subtitle-studio#player
+        body: >-
+          Moves the playhead by the Step chosen on the timeline: one frame, 0.1 s, 1 s, 5 s, or to the previous / next
+          cue. One frame is the finest control, for placing a time exactly on a cut or the first sound of a line.
+      loop:
+        title: Loop cue
+        doc: subtitle-studio#player
+        body: >-
+          Replays the cue at the playhead over and over until you turn it off, so you can adjust its start and end
+          while watching.
+      speed:
+        title: Playback speed
+        doc: subtitle-studio#player
+        body: Cycles 0.25×, 0.5×, 1×, 1.5× and 2×. Slow speeds help with fast dialogue.
+      timecode:
+        title: Playhead time
+        doc: subtitle-studio#player
+        body: >-
+          Current position as hours:minutes:seconds.milliseconds. Type a time and press Enter to jump straight there.
+      start:
+        title: Start time
+        key: "["
+        doc: subtitle-studio#editing-cues
+        body: >-
+          When the cue appears. Type a time, or press [ to set it to the playhead. Overlaps with the previous cue are
+          flagged.
+      end:
+        title: End time
+        key: "]"
+        doc: subtitle-studio#editing-cues
+        body: When the cue disappears. Type a time, or press ] to set it to the playhead. Longer cues are easier to read.
+      text:
+        title: Cue text
+        key: T
+        doc: subtitle-studio#editing-cues
+        body: >-
+          What the viewer reads: one or two lines. Line breaks and tags like <i> are kept. Reading speed and line length
+          update as you type. T jumps into the text box, Esc leaves it so shortcuts work again.
+      cps:
+        title: Reading speed (CPS)
+        doc: subtitle-studio#checks-and-problems
+        body: >-
+          Characters per second the viewer must read. Up to 17 is comfortable, 17 to 21 is a warning, over 21 is too
+          fast. Shorten the text or lengthen the cue to fix it.
+      chars:
+        title: Line length
+        doc: subtitle-studio#checks-and-problems
+        body: Characters on the longest line, against a limit of 42. Longer lines wrap badly on TVs.
+      gap:
+        title: Gap to the next cue
+        doc: subtitle-studio#checks-and-problems
+        body: >-
+          Time between this cue and the next. Under 2 frames looks like a flicker; a negative gap means the cues
+          overlap, which is an error.
+      split:
+        title: Split
+        key: Enter
+        doc: subtitle-studio#editing-cues
+        body: >-
+          Cuts the cue in two at the playhead. The text is divided at the text cursor if you are typing, otherwise at
+          the line break (or the middle).
+      merge:
+        title: Merge next
+        key: M
+        doc: subtitle-studio#editing-cues
+        body: "Joins this cue with the following one: this one's start, the next one's end, both texts."
+      add_cue:
+        title: New cue
+        key: "N"
+        doc: subtitle-studio#editing-cues
+        body: Adds an empty two-second cue at the playhead (shorter if the next cue is close) and puts you in its text.
+      delete_cue:
+        title: Delete cue
+        key: Delete
+        doc: subtitle-studio#editing-cues
+        body: Removes the cue at the playhead. Ctrl+Z brings it back.
+      shift:
+        title: Shift timings
+        doc: subtitle-studio#editing-cues
+        body: >-
+          Moves this cue, every later cue, or the whole track by an amount of time. Also has two-point sync, which fixes
+          a track that drifts (23.976 vs 25 fps) by stretching everything between two cues you mark.
+      copy:
+        title: Copy timing from
+        doc: subtitle-studio#editing-cues
+        body: >-
+          Takes start and end times from another loaded track: for this cue (from the cue that overlaps it most) or for
+          every cue in order. Handy when one language is in sync and this one is not.
+      zoom:
+        title: Zoom
+        key: Ctrl + wheel
+        doc: subtitle-studio#timeline
+        body: >-
+          How much of the movie the timeline shows, from 2 seconds to 15 minutes. Zooming keeps the playhead where it
+          is on screen; the ruler labels adapt.
+      step:
+        title: Step size
+        doc: subtitle-studio#timeline
+        body: >-
+          How far one press moves the playhead: the back / forward buttons, the , and . keys, and the arrow keys on the
+          playhead (Shift moves 10 steps). 1 cue jumps to the start of the previous or next cue.
+      ruler:
+        title: Time ruler
+        doc: subtitle-studio#timeline
+        body: Click to jump the playhead there, or press and drag along it to scrub.
+      playhead:
+        title: Playhead
+        key: ← →
+        doc: subtitle-studio#timeline
+        body: >-
+          The black triangle on the coloured line is the current position. Grab it and drag to scrub through the video.
+          Focused, the arrow keys move it by the chosen Step.
+      wave:
+        title: Audio waveform
+        doc: subtitle-studio#timeline
+        body: >-
+          The movie's sound over time. Speech shows as tall bars, so it's easy to see exactly where a line starts and
+          ends. Click or drag to move the playhead.
+      rows:
+        title: Cue blocks
+        doc: subtitle-studio#timeline
+        body: >-
+          One row per visible track. On the track you edit, drag a block to move a cue and drag its edges to change its
+          start or end. Red has an error, yellow a warning, the outlined block is the cue at the playhead.
+    appearance:
+      help:
+        title: Docs
+        doc: appearance#overview
+        body: How the network display, backgrounds and themes work, and what each setting changes.
+      link:
+        title: Appearance
+        doc: appearance#overview
+        body: Your own theme, background and network display. Only you see your choice.
+      network:
+        title: Network display
+        doc: appearance#network-display
+        body: >-
+          Shows the ping to the media server and the transfer speed while you work. The worse the ping, the choppier the
+          line or wave; green follows downloads from the media server, blue uploads to it. Off shows nothing.
+      intensity:
+        title: Intensity
+        doc: appearance#network-display
+        body: How strong the network display is, from barely there to bold. It changes size, movement and opacity.
+      numbers:
+        title: Show numbers
+        doc: appearance#network-display
+        body: >-
+          Whether the exact ping and speeds are written out: always, only when you point at the corner badge (or the
+          navbar graph), or never.
+      motion:
+        title: Reduced motion
+        doc: appearance#network-display
+        body: >-
+          When your system asks for less motion, the display draws a still picture that updates every 2 seconds
+          instead of moving. Untick to keep it moving anyway.
+      background:
+        title: Background
+        doc: appearance#background
+        body: >-
+          The page background behind every screen. Calm waves are only decoration; to see the network as waves, pick
+          Background waves in Network display.
+      theme:
+        title: Theme
+        doc: appearance#theme
+        body: Dim (dark), Light, or follow your operating system's light / dark setting.
+      save:
+        title: Save
+        doc: appearance#overview
+        body: Keeps this look for you on every device you sign in on. Until you save, the preview is only on this page.
+      reset:
+        title: Use the default
+        doc: appearance#overview
+        body: Forgets your own choices and follows the default the admin set for everyone.
+      everyone:
+        title: Save as everyone's default
+        doc: appearance#overview
+        body: >-
+          Admins only. Makes this look the default for everyone who hasn't picked their own. People with their own look
+          keep it.
+      pill:
+        title: Network
+        doc: appearance#network-display
+        body: >-
+          The dot is green when the media server answers fast, yellow when slow, red when it doesn't answer, grey when
+          the worker isn't sending data. Point at it to read the ping and speeds.
+      nav:
+        title: Network graph
+        doc: appearance#network-display
+        body: The last 80 seconds of transfers (green down, blue up) and the current ping to the media server.

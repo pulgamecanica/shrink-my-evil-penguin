@@ -63,3 +63,6 @@ group :test do
   gem "capybara"
   gem "selenium-webdriver"
 end
+
+gem "kramdown", "~> 2.6"
+gem "kramdown-parser-gfm", "~> 1.1"

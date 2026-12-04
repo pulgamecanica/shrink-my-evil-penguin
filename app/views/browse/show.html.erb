@@ -69,6 +69,7 @@
                 <% else %>
                   <span class="break-words"><%= node.name %></span>
                   <%= link_to "replace…", new_replacement_path(media_file_id: node.file.id), class: "link text-xs opacity-0 group-hover:opacity-60 focus:opacity-60", title: "Replace with a file from this computer (r)" %>
+                  <%= link_to "subtitles…", studio_path(node.file), class: "link text-xs opacity-0 group-hover:opacity-60 focus:opacity-60 max-[1279px]:hidden", title: "Open in the Subtitle Studio: watch, retime and edit its subtitles" %>
                   <% if (active = @shrinks[node.file.id]) %>
                     <%= link_to ShrinksHelper::STATUS.fetch(active.last).first, shrink_path(active.first), class: "badge badge-xs badge-info badge-soft" %>
                   <% end %>

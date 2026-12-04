@@ -48,6 +48,12 @@ Jellyfin will probably show it as a new item (watched state may not carry over);
     The new file is used exactly as uploaded. If it has no subtitles inside (many small releases don't),
     the replaced title has none either.
 
+## Subtitles
+
+Hover a file → *subtitles…* to open it in the [Subtitle Studio](subtitle-studio.md): watch the video with every
+subtitle track side by side, fix text and timings, and save the result as a subtitle file next to the video. The video
+itself is never changed.
+
 ## Swap in
 
 **Swap in** (or **Swap all**) is the point of no return, the same for shrinks and replaces:
