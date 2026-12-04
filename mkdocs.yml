@@ -21,6 +21,8 @@ nav:
 
 theme:
   name: material
+  logo: assets/penguin.svg
+  favicon: assets/penguin.svg
   palette:
     - scheme: slate
       primary: deep purple
