@@ -341,6 +341,60 @@
   
   
     <li class="md-nav__item">
+      <a href="../subtitle-studio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Subtitle Studio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../appearance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appearance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../pipeline/" class="md-nav__link">
         
   
@@ -499,6 +553,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#this-machine-no-longer-holds-the-lock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        "This machine no longer holds the lock"
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#last-scan-failed-scan-skipped" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -517,6 +582,34 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deleting-shrinks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting shrinks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Deleting shrinks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -575,10 +668,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
             
   
   
@@ -596,8 +689,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -741,6 +834,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#this-machine-no-longer-holds-the-lock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        "This machine no longer holds the lock"
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#last-scan-failed-scan-skipped" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -759,6 +863,34 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deleting-shrinks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting shrinks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Deleting shrinks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -808,6 +940,17 @@ sentinel file. Nothing is lost; the step runs again when storage is back.</p>
 torrent holds that file, and never one whose files are inside the library. A message like <em>Refusing to delete torrent …</em>
 means it found such a torrent and stopped for you: check it in qBittorrent, then <strong>Retry</strong>.</p>
 <p>Torrents without metadata (stopped before downloading anything) have no files and are ignored.</p>
+<h2 id="this-machine-no-longer-holds-the-lock">"This machine no longer holds the lock"<a class="headerlink" href="#this-machine-no-longer-holds-the-lock" title="Permanent link">&para;</a></h2>
+<p>Each file is locked while it's being shrunk, so two shrinks never work on it at once. This message means the lock
+now names someone else, usually the same shrink under an older host name after a redeploy. Your options:</p>
+<ul>
+<li><strong>Restart</strong>: deletes the result so far and runs every step again. A stale lock (one held by this shrink or by a
+  shrink that's no longer active) is taken back; a lock held by another active shrink is left alone.</li>
+<li><strong>Cancel</strong>: drops it; the library is untouched and a stale lock is removed.</li>
+<li>Many at once: tick them under <em>Needs attention</em> (or <strong>All</strong>), pick <em>Cancel selected</em> or <em>Restart selected from
+  scratch</em>, then <strong>Apply</strong>.</li>
+</ul>
+<p>If the library file is gone, the restart ends as <em>file changed</em> and nothing is touched.</p>
 <h2 id="last-scan-failed-scan-skipped">"Last scan failed" / "scan skipped"<a class="headerlink" href="#last-scan-failed-scan-skipped" title="Permanent link">&para;</a></h2>
 <ul>
 <li><em>last scan failed</em>: the latest scan run failed; hover it for the reason. <strong>Rescan</strong> when the cause is fixed.</li>
@@ -817,6 +960,43 @@ means it found such a torrent and stopped for you: check it in qBittorrent, then
 <h2 id="the-interface-works-but-nothing-happens">The interface works but nothing happens<a class="headerlink" href="#the-interface-works-but-nothing-happens" title="Permanent link">&para;</a></h2>
 <p>The worker isn't running. Health shows <em>No report since …</em>. In Coolify, check the worker container's log.
 After a redeploy, the worker starts only once <code>web</code> is healthy.</p>
+<h2 id="deleting-shrinks">Deleting shrinks<a class="headerlink" href="#deleting-shrinks" title="Permanent link">&para;</a></h2>
+<p><strong>Cancel</strong> stops a shrink and keeps its row in history. To remove rows for good, use the Rails console in the
+<strong>worker</strong> container (it has the scratch and media mounts):</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>worker<span class="w"> </span>bin/rails<span class="w"> </span>console<span class="w">   </span><span class="c1"># Coolify: worker → Terminal → bin/rails console</span>
+</code></pre></div>
+<p>Only delete <strong>finished</strong> shrinks (done, kept original, file changed, cancelled): their cleanup has already run.
+Cancel an active one first and wait until it shows <em>cancelled</em>. Never delete a shrink that is mid-swap
+(recheck → audit): its row is the only record of what was changed in the library.</p>
+<h3 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h3>
+<p>See what's there first (<code>make shrinks</code> does the same outside the console):</p>
+<div class="highlight"><pre><span></span><code><span class="no">Shrink</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="ss">:status</span><span class="p">)</span><span class="o">.</span><span class="n">count</span>
+<span class="c1"># =&gt; {"done"=&gt;12, "cancelled"=&gt;3, "needs_attention"=&gt;1}</span>
+</code></pre></div>
+<p>Delete one shrink by id (the number in its URL, <code>/shrinks/42</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">Shrink</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">s</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">in?</span><span class="p">(</span><span class="no">Shrink</span><span class="o">::</span><span class="no">FINISHED</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="k">raise</span><span class="w"> </span><span class="s2">"cancel it first"</span>
+<span class="no">FileUtils</span><span class="o">.</span><span class="n">rm_f</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">log_path</span><span class="p">)</span>
+<span class="n">s</span><span class="o">.</span><span class="n">destroy</span>
+</code></pre></div>
+<p>Delete every cancelled shrink:</p>
+<div class="highlight"><pre><span></span><code><span class="no">Shrink</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="ss">status</span><span class="p">:</span><span class="w"> </span><span class="s2">"cancelled"</span><span class="p">)</span><span class="o">.</span><span class="n">find_each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">FileUtils</span><span class="o">.</span><span class="n">rm_f</span><span class="p">(</span><span class="n">_1</span><span class="o">.</span><span class="n">log_path</span><span class="p">);</span><span class="w"> </span><span class="n">_1</span><span class="o">.</span><span class="n">destroy</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p>Clear all finished history older than 30 days:</p>
+<div class="highlight"><pre><span></span><code><span class="no">Shrink</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="ss">status</span><span class="p">:</span><span class="w"> </span><span class="no">Shrink</span><span class="o">::</span><span class="no">FINISHED</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="ss">finished_at</span><span class="p">:</span><span class="w"> </span><span class="o">...</span><span class="mi">30</span><span class="o">.</span><span class="n">days</span><span class="o">.</span><span class="n">ago</span><span class="p">)</span>
+<span class="w">      </span><span class="o">.</span><span class="n">find_each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">FileUtils</span><span class="o">.</span><span class="n">rm_f</span><span class="p">(</span><span class="n">_1</span><span class="o">.</span><span class="n">log_path</span><span class="p">);</span><span class="w"> </span><span class="n">_1</span><span class="o">.</span><span class="n">destroy</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p>Delete a whole operation (the batch you confirmed) and its shrinks, once they've all finished:</p>
+<div class="highlight"><pre><span></span><code><span class="n">op</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">Operation</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">shrinks</span><span class="o">.</span><span class="n">active</span><span class="o">.</span><span class="n">none?</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="k">raise</span><span class="w"> </span><span class="s2">"some shrinks are still active"</span>
+<span class="n">op</span><span class="o">.</span><span class="n">shrinks</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="no">FileUtils</span><span class="o">.</span><span class="n">rm_f</span><span class="p">(</span><span class="n">_1</span><span class="o">.</span><span class="n">log_path</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="n">op</span><span class="o">.</span><span class="n">destroy</span>
+</code></pre></div>
+<p>A shrink in <em>needs attention</em> with a <strong>Cancel</strong> button: cancel it in the UI (or use <strong>Restart</strong> to try it again
+from scratch), then delete it as above. No
+<strong>Cancel</strong> button means it's already past recheck and the library may have changed: <strong>Retry</strong> it to the end instead
+of deleting it.</p>
+<p>Its events go with it. The library file is never touched by any of this.</p>
 
 
 
