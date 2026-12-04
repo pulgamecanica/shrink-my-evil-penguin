@@ -36,11 +36,36 @@ class Shrink < ApplicationRecord
   def renames? = old_path != target_path
   def lock_dir = File.join(File.dirname(Config.get(:tmp_dir)), "locks", snapshot.fetch("inode", media_file.inode).to_s)
   def lock_owner = "#{Socket.gethostname} shrink-#{id}"
+  # ponytail: ids are per database; two installs sharing one media disk would need the install in the owner line
+  def stale_lock?(owner)
+    holder = owner.strip[/shrink-(\d+)\z/, 1]&.to_i
+    holder.nil? || holder == id || !Shrink.active.exists?(id: holder)
+  end
   def log_path = Rails.root.join("storage/logs/shrinks/#{id}.log")
 
   def cancelled? = reload.status == "cancelled"
 
   def cancellable? = status.in?(ACTIVE) && stages.index(stage) <= stages.index("recheck")
+  def restartable? = status == "needs_attention" && cancellable? && (!replace? || File.exist?(replacement_path))
+
+  def cancel!(by)
+    return false unless cancellable?
+    was_running = running?
+    update!(status: "cancelled", finished_at: Time.current)
+    event!("Cancelled by #{by}.", level: "warn")
+    CleanupShrinkJob.perform_later(self) unless was_running
+    broadcast
+    true
+  end
+
+  def restart!(by)
+    return false unless restartable?
+    update!(stage: "preflight", status: "queued", progress: 0, eta_seconds: nil, detail: nil, error: nil, output_bytes: nil)
+    event!("Restart from scratch requested by #{by}.")
+    RestartShrinkJob.perform_later(self)
+    broadcast
+    true
+  end
   def applying? = APPLY.include?(stage) && status != "ready"
   def phase_stages = applying? ? APPLY : stages - APPLY
   def stages = (replace? ? REPLACE : PREPARE) + APPLY

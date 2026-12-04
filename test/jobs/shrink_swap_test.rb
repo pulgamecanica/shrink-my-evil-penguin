@@ -124,4 +124,31 @@ class ShrinkSwapTest < ActiveJob::TestCase
     assert_not File.exist?(@torrent_copy), "the space is free"
     assert_match "doesn't hold this file", @shrink.events.map(&:message).join("\n")
   end
+
+  test "a lost lock stops the swap; restart from scratch takes the stale lock back and prepares again" do
+    owner = File.join(@shrink.lock_dir, "owner")
+    File.write(owner, "old-container shrink-#{@shrink.id}\n")
+    perform_enqueued_jobs { @shrink.swap! }
+    assert_equal "needs_attention", @shrink.reload.status
+    assert_match "no longer holds the lock", @shrink.error
+    assert @shrink.restartable?
+
+    perform_enqueued_jobs { assert @shrink.restart!("admin") }
+    assert_equal [ "ready", "return" ], [ @shrink.reload.status, @shrink.stage ], @shrink.error
+    assert_equal @shrink.lock_owner, File.read(owner).strip
+    assert File.exist?(@shrink.tmp_path)
+  end
+
+  test "cancel removes a stale lock but never one held by another active shrink" do
+    other = @operation.shrinks.create!(media_file: MediaFile.create!(path: "/x.mkv", library: "movie", size: 1, inode: 999, mtime: Time.current, scanned_at: Time.current))
+    owner = File.join(@shrink.lock_dir, "owner")
+    File.write(owner, "elsewhere shrink-#{other.id}\n")
+    @shrink.update!(status: "needs_attention", stage: "recheck")
+    perform_enqueued_jobs { @shrink.cancel!("admin") }
+    assert File.exist?(owner), "shrink-#{other.id} is still active"
+
+    other.update!(status: "done")
+    perform_enqueued_jobs { CleanupShrinkJob.perform_later(@shrink) }
+    assert_not Dir.exist?(@shrink.lock_dir)
+  end
 end

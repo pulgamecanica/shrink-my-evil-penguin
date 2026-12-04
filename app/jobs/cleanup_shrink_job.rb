@@ -7,7 +7,7 @@ class CleanupShrinkJob < ApplicationJob
     shrink.remove_upload!
     Probe.run("rm", "-f", shrink.tmp_path, "#{shrink.tmp_path}.part", timeout: 30)
     _, owner = Probe.run("cat", File.join(shrink.lock_dir, "owner"), timeout: 30)
-    Probe.run("rm", "-rf", shrink.lock_dir, timeout: 30) if owner.strip == shrink.lock_owner
+    Probe.run("rm", "-rf", shrink.lock_dir, timeout: 30) if shrink.stale_lock?(owner)
     shrink.update!(finished_at: shrink.finished_at || Time.current)
     shrink.broadcast
   rescue Probe::Timeout
