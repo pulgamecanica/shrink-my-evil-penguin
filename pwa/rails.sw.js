@@ -64,6 +64,7 @@ const installApp = async () => {
   try {
     await initDB(progress);
     await initVM(progress);
+    progress.updateStep("Ready");
   } catch (error) {
     progress.updateStep("Boot failed: see the log below.");
     progress.notify(String(error?.message || error));
@@ -83,7 +84,7 @@ self.addEventListener("install", (event) => {
 const rackHandler = new RackHandler(initVM, { assumeSSL: true });
 
 self.addEventListener("fetch", (event) => {
-  const bootResources = ["/boot", "/boot.js", "/boot.html", "/rails.sw.js", "/playground.html", "/playground.js"];
+  const bootResources = ["/rails.sw.js", "/playground.html", "/playground.js", "/playground.css"];
 
   if (
     bootResources.find((r) => new URL(event.request.url).pathname.endsWith(r))
@@ -129,5 +130,6 @@ self.addEventListener("message", async (event) => {
 
     resetVM();
     await initVM(progress, { debug: event.data.debug });
+    progress.updateStep("Ready");
   }
 });

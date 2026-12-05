@@ -11,7 +11,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html'),
-        boot: path.resolve(__dirname, 'boot.html'),
         playground: path.resolve(__dirname, 'playground.html'),
       },
     },

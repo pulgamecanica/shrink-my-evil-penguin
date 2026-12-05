@@ -3,7 +3,7 @@
 <script>
   navigator.serviceWorker?.getRegistration().then((registration) => {
     if (registration?.active && !navigator.serviceWorker.controller) location.reload();
-    else location.replace("/boot.html");
+    else location.replace("/playground.html");
   });
 </script>
-<p>Loading… or open <a href="/boot.html">the playground</a>.</p>
+<p>Loading… or open <a href="/playground.html">the docs and playground</a>.</p>

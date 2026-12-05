@@ -94,5 +94,5 @@ playground-wasm: ## Compile the app to pwa/public/app.wasm and the docs to pwa/p
 	  -e HOST_UID=$$(id -u):$$(id -g) smep-wasm-builder script/playground/build.sh
 	docker run --rm -u $$(id -u):$$(id -g) -v "$(CURDIR)":/docs squidfunk/mkdocs-material build -q -d pwa/public/docs
 
-playground: ## Serve the in-browser app at http://localhost:5173 (needs make playground-wasm once)
+playground: ## Docs + in-browser app at http://localhost:5173 (needs make playground-wasm once)
 	cd pwa && bun install && bun run dev

@@ -1,89 +1,80 @@
 <!doctype html>
-<html lang="en" data-layout="app">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ShrinkMyEvilPenguin playground</title>
+    <title>ShrinkMyEvilPenguin · docs & playground</title>
     <link rel="icon" href="/docs/assets/penguin.svg" />
-    <style>
-      :root {
-        --ink: #1d232a;
-        --paper: #f4efe2;
-        --paper-edge: #d9cfb4;
-        --accent: #7c5cff;
-        --gap: 8px;
-      }
-      * { box-sizing: border-box; }
-      html, body { height: 100%; margin: 0; background: var(--ink); font: 14px/1.4 system-ui, sans-serif; color: #e8e6e3; }
-
-      main {
-        height: 100%;
-        display: grid;
-        gap: var(--gap);
-        padding: 0;
-        transition: padding 0.25s ease;
-      }
-      html[data-layout="app"] main { grid-template: "app" 1fr / 1fr; }
-      html[data-layout="side"] main { grid-template: "app docs" 1fr / 3fr 2fr; }
-      html[data-layout="stack"] main { grid-template: "app" 3fr "docs" 2fr / 1fr; }
-      html[data-layout="wide"] main { grid-template: "docs app" 1fr / 3fr 2fr; }
-      html:not([data-layout="app"]) main { padding: var(--gap); padding-top: 44px; }
-
-      .pane { position: relative; overflow: hidden; border-radius: 10px; background: #fff; }
-      html[data-layout="app"] .pane { border-radius: 0; }
-      .pane iframe { display: block; width: 100%; height: 100%; border: 0; }
-      #app { grid-area: app; }
-      #docs { grid-area: docs; display: none; }
-      html:not([data-layout="app"]) #docs { display: block; }
-      html:not([data-layout="app"]) .pane { box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
-
-      /* The folded corner: a page you lift to read the docs underneath */
-      #fold {
-        position: fixed; right: 0; bottom: 0; z-index: 10;
-        width: 64px; height: 64px; padding: 0; border: 0; cursor: pointer;
-        background: linear-gradient(315deg, transparent 50%, var(--paper) 50%, var(--paper-edge) 100%);
-        filter: drop-shadow(-6px -6px 8px rgb(0 0 0 / 0.35));
-        transition: width 0.2s ease, height 0.2s ease;
-      }
-      #fold::after {
-        content: ""; position: absolute; inset: 0;
-        background: linear-gradient(315deg, var(--ink) 50%, transparent 50%);
-      }
-      #fold span {
-        position: absolute; left: 9px; top: 13px; transform: rotate(-45deg);
-        font: 700 11px/1 ui-monospace, monospace; letter-spacing: 0.15em; color: var(--ink);
-      }
-      #fold:hover, #fold:focus-visible { width: 104px; height: 104px; outline: none; }
-      #fold:hover span, #fold:focus-visible span { left: 18px; top: 26px; font-size: 13px; }
-      html:not([data-layout="app"]) #fold { display: none; }
-
-      #bar {
-        position: fixed; inset: 0 0 auto 0; height: 44px; z-index: 5;
-        display: none; align-items: center; gap: 6px; padding: 0 var(--gap);
-      }
-      html:not([data-layout="app"]) #bar { display: flex; }
-      #bar strong { margin-right: auto; font-weight: 600; }
-      #bar button {
-        height: 30px; min-width: 34px; padding: 0 10px; border: 1px solid #3a4250; border-radius: 6px;
-        background: #252c35; color: inherit; font: inherit; cursor: pointer;
-      }
-      #bar button[aria-pressed="true"] { border-color: var(--accent); background: #2f2a4a; }
-      #bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-    </style>
+    <link rel="stylesheet" href="/playground.css" />
   </head>
   <body>
-    <nav id="bar" aria-label="Playground layout">
-      <strong>🐧 Playground</strong>
-      <button data-layout="side" title="Docs on the right" aria-label="Docs on the right">▥</button>
-      <button data-layout="stack" title="Docs below" aria-label="Docs below">▤</button>
-      <button data-layout="wide" title="Docs wide, app on the right" aria-label="Docs wide">◧</button>
-      <button data-layout="app" title="App full screen" aria-label="App full screen">⤢</button>
-    </nav>
-    <main>
-      <section class="pane" id="app"><iframe src="/" title="ShrinkMyEvilPenguin"></iframe></section>
-      <section class="pane" id="docs"><iframe title="Documentation" loading="lazy"></iframe></section>
+    <div id="bookmark" title="Show the toolbar">
+      <span class="dot" data-machine-dot></span><span>🐧</span>
+    </div>
+
+    <header id="bar">
+      <strong class="brand">🐧 ShrinkMyEvilPenguin</strong>
+      <span class="machine"><span class="dot" data-machine-dot></span><span id="machine-text">Not running</span></span>
+      <span class="spacer"></span>
+      <button id="deploy" class="primary" title="Run the real app in your browser, with demo data">▶ Try it</button>
+      <button id="reboot" data-needs-machine title="Restart Rails; the demo data is kept">↻ Reboot</button>
+      <button id="reset" data-needs-machine title="Stop the machine and start over with fresh demo data">⏻ Reset</button>
+      <button id="terminal-toggle" data-needs-machine aria-pressed="false" title="Terminal">⌨ Terminal</button>
+      <button id="settings-open" title="Settings">⚙</button>
+    </header>
+
+    <main id="desk">
+      <section class="pane" id="docs" data-title="Documentation">
+        <div class="titlebar"><span>Documentation</span><button data-dock title="Dock">▣</button></div>
+        <iframe title="Documentation" src="/docs/"></iframe>
+      </section>
+      <div class="gutter" id="gutter-cols" role="separator" aria-orientation="vertical" aria-label="Resize docs and app"></div>
+      <section class="pane" id="app" data-title="App">
+        <div class="titlebar"><span>App</span><button data-dock title="Dock">▣</button></div>
+        <div id="boot">
+          <h1>🐧 The real app, in your browser</h1>
+          <p>Rails runs here as WebAssembly with demo data: a shrink in every state, nothing behind it. No media library is touched.</p>
+          <p>Sign in as <code>admin@example.com</code> / <code>password</code> (the sign-in page fills them in).</p>
+          <p id="boot-step">Starting…</p>
+          <progress id="boot-progress" max="100"></progress>
+          <pre id="boot-log"></pre>
+        </div>
+        <iframe title="ShrinkMyEvilPenguin" hidden></iframe>
+      </section>
+      <div class="gutter" id="gutter-rows" role="separator" aria-orientation="horizontal" aria-label="Resize terminal"></div>
+      <section class="pane" id="term" data-title="Terminal">
+        <div class="titlebar"><span>Terminal</span><button data-dock title="Dock">▣</button></div>
+        <div class="term-body">
+          <p>$ <span class="cursor"></span></p>
+          <p class="muted">The Rails console lands here next.</p>
+        </div>
+      </section>
     </main>
-    <button id="fold" data-layout="side" title="Open the documentation" aria-label="Open the documentation"><span>DOCS</span></button>
+
+    <button id="fold" title="Run the real app in your browser" aria-label="Try the app in your browser"><span>TRY IT</span></button>
+
+    <dialog id="settings">
+      <form method="dialog">
+        <h2>Settings</h2>
+        <fieldset>
+          <legend>Windows</legend>
+          <label><input type="checkbox" id="float-all" /> Every pane is a floating window</label>
+          <label><input type="checkbox" data-float="docs" /> Documentation</label>
+          <label><input type="checkbox" data-float="app" /> App</label>
+          <label><input type="checkbox" data-float="term" /> Terminal</label>
+          <p class="muted">Floating windows move by their title bar and resize from the corner.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Toolbar</legend>
+          <label><input type="checkbox" id="pin-bar" /> Keep the toolbar visible</label>
+        </fieldset>
+        <menu>
+          <button type="button" id="layout-reset">Reset layout</button>
+          <button value="close" class="primary">Done</button>
+        </menu>
+      </form>
+    </dialog>
+
     <script type="module" src="/playground.js"></script>
   </body>
 </html>
