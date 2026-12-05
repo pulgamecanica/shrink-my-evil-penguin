@@ -13,11 +13,16 @@ OpenSSL::SSL = Module.new.tap { _1.const_set(:SSLError, Class.new(OpenSSL::OpenS
 
 PLAYGROUND_ADMIN = { email_address: "admin@example.com", password: "password" }.freeze
 # Played straight from the playground's static files; Subtitle Studio normally streams from Jellyfin
-PLAYGROUND_VIDEOS = { "/data/movies/Penguin Planet (2026)/Penguin Planet (2026).mp4" => "/demo/penguin-planet.mp4" }.freeze
+PLAYGROUND_VIDEOS = { "/data/movies/Penguin Planet (2026)/Penguin Planet (2026).mp4" => "demo/penguin-planet.mp4" }.freeze
 
 ActiveSupport::Notifications.subscribe("load_config_initializer.railties") { |*, payload| puts "Loading #{File.basename(payload[:initializer])}" }
 
+require "playground_prefix"
+
 Rails.application.configure do
+  config.relative_url_root = ENV["PLAYGROUND_PREFIX"].presence
+  config.middleware.insert_before 0, PlaygroundPrefix, ENV["PLAYGROUND_PREFIX"]
+
   config.enable_reloading = false
 
   config.assume_ssl = false

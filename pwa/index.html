@@ -1,10 +1,82 @@
 <!doctype html>
-<!-- Every URL the worker doesn't answer lands here (first visit, or a hard reload, which bypasses the worker) -->
-<script>
-  if (window.top !== window) document.write("<p>Not found.</p>");
-  else navigator.serviceWorker?.getRegistration().then((registration) => {
-    if (registration?.active && !navigator.serviceWorker.controller) location.reload();
-    else location.replace("/playground.html");
-  });
-</script>
-<p>Loading… or open <a href="/playground.html">the docs and playground</a>.</p>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ShrinkMyEvilPenguin · docs & playground</title>
+    <link rel="icon" href="docs/assets/penguin.svg" />
+    <link rel="stylesheet" href="playground.css" />
+  </head>
+  <body>
+    <div id="bookmark" title="Show the toolbar">
+      <span class="dot" data-machine-dot></span><span>🐧</span>
+    </div>
+
+    <header id="bar">
+      <strong class="brand">🐧 ShrinkMyEvilPenguin</strong>
+      <span class="machine"><span class="dot" data-machine-dot></span><span id="machine-text">Not running</span></span>
+      <span class="spacer"></span>
+      <button id="deploy" class="primary" title="Run the real app in your browser, with demo data">▶ Try it</button>
+      <button id="reboot" data-needs-machine title="Restart Rails; the demo data is kept">↻ Reboot</button>
+      <button id="reset" data-needs-machine title="Stop the machine and start over with fresh demo data">⏻ Reset</button>
+      <button id="terminal-toggle" data-needs-machine aria-pressed="false" title="Terminal">⌨ Terminal</button>
+      <button id="settings-open" title="Settings">⚙</button>
+    </header>
+
+    <main id="desk">
+      <section class="pane" id="docs" data-title="Documentation">
+        <div class="titlebar"><span>Documentation</span><button data-dock title="Dock">▣</button></div>
+        <iframe title="Documentation" src="docs/"></iframe>
+      </section>
+      <div class="gutter" id="gutter-cols" role="separator" aria-orientation="vertical" aria-label="Resize docs and app"></div>
+      <section class="pane" id="app" data-title="App">
+        <div class="titlebar"><span>App</span><button data-dock title="Dock">▣</button></div>
+        <div id="boot">
+          <h1>🐧 The real app, in your browser</h1>
+          <p>Rails runs here as WebAssembly with demo data: a shrink in every state, nothing behind it. No media library is touched.</p>
+          <p>Sign in as <code>admin@example.com</code> / <code>password</code> (the sign-in page fills them in).</p>
+          <p id="boot-step">Starting…</p>
+          <progress id="boot-progress" max="100"></progress>
+          <pre id="boot-log"></pre>
+        </div>
+        <iframe title="ShrinkMyEvilPenguin" hidden></iframe>
+      </section>
+      <div class="gutter" id="gutter-rows" role="separator" aria-orientation="horizontal" aria-label="Resize terminal"></div>
+      <section class="pane" id="term" data-title="Terminal">
+        <div class="titlebar"><span>Terminal</span><button data-dock title="Dock">▣</button></div>
+        <div class="term-body" id="term-body">
+          <pre id="term-out"><span class="muted">Rails console in the running app. Try Shrink.group(:status).count
+Enter runs · Shift+Enter adds a line · ↑ ↓ history · clear empties the screen</span>
+</pre>
+          <label class="term-line"><span class="prompt">irb&gt;</span><textarea id="term-in" rows="1" spellcheck="false" autocapitalize="off" aria-label="Ruby to run in the app"></textarea></label>
+        </div>
+      </section>
+    </main>
+
+    <button id="fold" title="Run the real app in your browser" aria-label="Try the app in your browser"><span>TRY IT</span></button>
+
+    <dialog id="settings">
+      <form method="dialog">
+        <h2>Settings</h2>
+        <fieldset>
+          <legend>Windows</legend>
+          <label><input type="checkbox" id="float-all" /> Every pane is a floating window</label>
+          <label><input type="checkbox" data-float="docs" /> Documentation</label>
+          <label><input type="checkbox" data-float="app" /> App</label>
+          <label><input type="checkbox" data-float="term" /> Terminal</label>
+          <p class="muted">Floating windows move by their title bar and resize from the corner.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Toolbar</legend>
+          <label><input type="checkbox" id="pin-bar" /> Keep the toolbar visible</label>
+        </fieldset>
+        <menu>
+          <button type="button" id="layout-reset">Reset layout</button>
+          <button value="close" class="primary">Done</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <script type="module" src="./playground.js"></script>
+  </body>
+</html>

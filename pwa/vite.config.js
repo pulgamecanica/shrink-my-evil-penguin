@@ -4,6 +4,7 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  base: "./",
   optimizeDeps: {
     exclude: ["@sqlite.org/sqlite-wasm"],
   },
@@ -11,7 +12,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html'),
-        playground: path.resolve(__dirname, 'playground.html'),
       },
     },
   },
@@ -22,6 +22,8 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use((req, _res, next) => {
           if (/^\/docs\/(.*\/)?(\?.*)?$/.test(req.url)) req.url = req.url.replace(/\/(\?.*)?$/, "/index.html$1");
+          // What GitHub Pages answers for the app's pages when the worker isn't asked (a hard reload)
+          else if (req.url.startsWith("/app/")) req.url = "/404.html";
           next();
         });
       },
