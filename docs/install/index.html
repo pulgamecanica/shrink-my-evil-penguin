@@ -862,13 +862,7 @@ missing mount is noticed instead of filling an empty folder.</p>
 <h2 id="updates">Updates<a class="headerlink" href="#updates" title="Permanent link">&para;</a></h2>
 <p>Every merge to <code>main</code> publishes <code>ghcr.io/pulgamecanica/shrink-my-evil-penguin:latest</code> (and <code>:sha-&lt;commit&gt;</code>);
 each <code>v*</code> tag also publishes <code>:x.y.z</code> and <code>:x.y</code>.
-The Release workflow then calls Coolify's deploy webhook, so the new image goes live by itself. It needs two repository
-secrets (GitHub → Settings → Secrets and variables → Actions):</p>
-<ul>
-<li><code>COOLIFY_DEPLOY_URL</code>: the resource's <strong>Deploy Webhook</strong> URL (Coolify → the resource → Webhooks).</li>
-<li><code>COOLIFY_TOKEN</code>: an API token with deploy permission (Coolify → Keys &amp; Tokens → API tokens).</li>
-</ul>
-<p><strong>Redeploy</strong> in Coolify does the same by hand; set <code>SMEP_VERSION</code> to pin one image instead of <code>latest</code>.</p>
+In Coolify, <strong>Redeploy</strong> pulls the newest image (or set <code>SMEP_VERSION</code> to a specific one).</p>
 <p>Redeploying restarts the worker: a running encode or copy starts that step again (copies resume where they were).</p>
 
 
