@@ -7,6 +7,13 @@ import {
 
 import { setupSQLiteDatabase } from "./database.js";
 
+// Rails answers under this worker's scope (".../app/"); the build's files sit next to the playground, or in the
+// bucket VITE_APP_URL names (app.wasm and the Rails assets of one build, together)
+const scope = new URL(self.registration.scope);
+const prefix = scope.pathname.replace(/\/$/, "");
+const site = new URL("..", scope);
+const build = new URL(import.meta.env.VITE_APP_URL || site.href);
+
 let db = null;
 
 const initDB = async (progress) => {
@@ -32,7 +39,8 @@ const initVM = async (progress, opts = {}) => {
 
   let redirectConsole = true;
 
-  vm = await initRailsVM("/app.wasm", {
+  vm = await initRailsVM(new URL("app.wasm", build).href, {
+    env: [`PLAYGROUND_PREFIX=${prefix}`],
     database: { adapter: "sqlite3_wasm" },
     progressCallback: (step) => {
       progress?.updateStep(step);
@@ -84,60 +92,32 @@ self.addEventListener("install", (event) => {
 const rackHandler = new RackHandler(initVM, { assumeSSL: true });
 
 self.addEventListener("fetch", (event) => {
-  const bootResources = ["/rails.sw.js", "/playground.html", "/playground.js", "/playground.css"];
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(`${prefix}/`)) return;
 
-  if (
-    bootResources.find((r) => new URL(event.request.url).pathname.endsWith(r))
-  ) {
-    console.log(
-      "[rails-web] Fetching boot files from network:",
-      event.request.url,
-    );
-    event.respondWith(fetch(event.request.url));
-    return;
-  }
-
-  const { pathname, origin } = new URL(event.request.url);
-  if (origin !== self.location.origin) return; // e.g. the docs' Mermaid and fonts: let the browser fetch them
-
-  if (/^\/(assets|docs|demo)\//.test(pathname)) {
-    event.respondWith(fetch(pathname.endsWith("/") ? `${pathname}index.html` : event.request));
-    return;
-  }
-
-  const viteResources = ["node_modules", "@vite"];
-
-  if (viteResources.find((r) => event.request.url.includes(r))) {
-    console.log(
-      "[rails-web] Fetching Vite files from network:",
-      event.request.url,
-    );
-    event.respondWith(fetch(event.request.url));
-    return;
-  }
-
-  return event.respondWith(rackHandler.handle(event.request));
+  const rest = url.pathname.slice(prefix.length + 1);
+  if (rest.startsWith("assets/")) return event.respondWith(fetch(new URL(rest, build)));
+  if (rest.startsWith("demo/")) return event.respondWith(fetch(new URL(rest, site)));
+  event.respondWith(rackHandler.handle(event.request));
 });
 
-self.addEventListener("message", async (event) => {
-  console.log("[rails-web] Received worker message:", event.data);
-
-  if (event.data.type === "reload-rails") {
-    const progress = new Progress();
-    await progress.attach(self);
-
-    progress.updateStep("Reloading Rails application...");
-
-    resetVM();
-    await initVM(progress, { debug: event.data.debug });
-    progress.updateStep("Ready");
-  }
-
+// waitUntil keeps the worker alive until the work is done; the page's pings keep it from idling out (which
+// would drop the in-memory database and boot Rails again)
+self.addEventListener("message", (event) => {
+  if (event.data.type === "reload-rails") event.waitUntil(reload(event.data.debug));
   if (event.data.type === "console") {
-    const output = await evalConsole(event.data.code);
-    event.source.postMessage({ type: "console-result", id: event.data.id, output });
+    event.waitUntil(evalConsole(event.data.code).then((output) => event.source.postMessage({ type: "console-result", id: event.data.id, output })));
   }
 });
+
+const reload = async (debug) => {
+  const progress = new Progress();
+  await progress.attach(self);
+  progress.updateStep("Reloading Rails application...");
+  resetVM();
+  await initVM(progress, { debug });
+  progress.updateStep("Ready");
+};
 
 // The playground's terminal: a Rails console in the running app. Locals live on in one binding, like irb.
 const evalConsole = async (code) => {

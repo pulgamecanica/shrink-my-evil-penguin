@@ -8,6 +8,7 @@ pack_directories:
   - lib
   - config
   - db
+  - docs
   - public
 
 # Specify the list of gems to skip during the base module compiliation.

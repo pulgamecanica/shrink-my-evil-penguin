@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>ShrinkMyEvilPenguin</title>
+<!-- A hard reload bypasses the playground's service worker; a normal reload lets it answer again -->
+<script>
+  const app = location.pathname.indexOf("/app/");
+  if (app >= 0) {
+    navigator.serviceWorker?.getRegistration(location.pathname.slice(0, app + 5)).then((r) => {
+      if (r?.active) location.reload();
+      else if (window.top === window) location.replace(location.pathname.slice(0, app + 1));
+      else document.body.textContent = "The app isn't running.";
+    });
+  }
+</script>
+<body style="font: 15px system-ui; padding: 2rem">Not found. <a href="./">Back to the docs</a>.</body>

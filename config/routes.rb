@@ -52,7 +52,7 @@ Rails.application.routes.draw do
   resource :telemetry, only: :show, controller: "telemetry"
 
   namespace :settings do
-    get "/", to: redirect("/settings/integrations")
+    get "/", to: redirect("settings/integrations") # relative, so it keeps a mount prefix
     resources :integrations, only: %i[index update], param: :kind do
       post :test, on: :member
     end
