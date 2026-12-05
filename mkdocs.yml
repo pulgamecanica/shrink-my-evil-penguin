@@ -36,6 +36,9 @@ theme:
     - content.code.copy
     - search.highlight
 
+extra_javascript:
+  - assets/external-links.js
+
 markdown_extensions:
   - admonition
   - attr_list
