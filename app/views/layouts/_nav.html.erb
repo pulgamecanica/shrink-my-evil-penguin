@@ -19,14 +19,14 @@
         <% end %>
       </li>
       <li>
-        <%= link_to subtitles_path, class: ("menu-active" if request.path.start_with?(subtitles_path, "/studio/")) do %>
+        <%= link_to subtitles_path, class: ("menu-active" if request.path.start_with?(subtitles_path, "#{root_path}studio/")) do %>
           <%= icon "captions" %> Subtitles
         <% end %>
       </li>
       <li><%= nav_link "Presets", presets_path, "sliders-horizontal" %></li>
       <% if Current.user.admin? %>
-        <li><%= nav_link "Settings", "/settings", "settings" %></li>
-        <li><%= nav_link "Queue", "/admin/jobs", "folder-tree" %></li>
+        <li><%= nav_link "Settings", "#{root_path}settings", "settings" %></li>
+        <li><%= nav_link "Queue", mission_control_jobs_path, "folder-tree" %></li>
       <% end %>
     </ul>
   </div>

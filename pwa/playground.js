@@ -8,7 +8,10 @@ const desk = $("#desk");
 const panes = { docs: $("#docs"), app: $("#app"), term: $("#term") };
 const appFrame = $("#app > iframe");
 let topZ = 20;
-const workerUrl = import.meta.env.MODE === "production" ? "/rails.sw.js" : "/dev-sw.js?dev-sw";
+const site = new URL(".", location.href);
+const appScope = new URL("app/", site);
+const workerUrl = import.meta.env.MODE === "production" ? new URL("rails.sw.js", site) : "/dev-sw.js?dev-sw";
+const registration = () => navigator.serviceWorker.getRegistration(appScope.href);
 
 // Layout: docs | app side by side, the terminal a full-width row below; floating panes leave the grid
 const visible = (id) => id === "docs" || (settings.deployed && (id === "app" || settings.termOpen));
@@ -129,12 +132,19 @@ function setMachine(state, text) {
 }
 
 // "Ready" arrives while a new worker is still installing; only an activated one answers the frame's requests
-async function showApp() {
-  const worker = (await navigator.serviceWorker.ready).active;
+async function activated() {
+  const reg = await registration();
+  const worker = reg?.active || reg?.waiting || reg?.installing;
+  if (!worker) return false;
   if (worker.state !== "activated") await new Promise((r) => worker.addEventListener("statechange", () => worker.state === "activated" && r()));
+  return true;
+}
+
+async function showApp() {
+  if (!(await activated())) return;
   $("#boot").hidden = true;
   appFrame.hidden = false;
-  if (!appFrame.getAttribute("src")) appFrame.src = "/";
+  if (!appFrame.getAttribute("src")) appFrame.src = appScope.href;
 }
 
 navigator.serviceWorker?.addEventListener("message", ({ data }) => {
@@ -155,28 +165,26 @@ async function deploy() {
   save();
   render();
   if (!("serviceWorker" in navigator)) return setMachine("failed", "This browser has no service workers");
-  const existing = await navigator.serviceWorker.getRegistration();
-  if (existing?.active) return setMachine("running", "Running in your browser");
-  setMachine("booting", "Downloading the app (~90 MB)…");
-  await navigator.serviceWorker.register(workerUrl, { scope: "/", type: "module" });
-  await navigator.serviceWorker.ready;
-  setMachine("running", "Running in your browser");
+  if ((await registration())?.active) return setMachine("running", "Running in your browser");
+  setMachine("booting", "Downloading the app…");
+  await navigator.serviceWorker.register(workerUrl, { scope: appScope.pathname, type: "module" });
+  if (await activated()) setMachine("running", "Running in your browser");
 }
 
 $("#deploy").addEventListener("click", deploy);
 $("#fold").addEventListener("click", deploy);
 $("#reboot").addEventListener("click", async () => {
-  const registration = await navigator.serviceWorker.getRegistration();
-  if (!registration?.active) return deploy();
+  const reg = await registration();
+  if (!reg?.active) return deploy();
   $("#boot").hidden = false;
   appFrame.hidden = true;
   appFrame.removeAttribute("src");
   $("#boot-log").textContent = "";
   setMachine("booting", "Rebooting Rails…");
-  registration.active.postMessage({ type: "reload-rails" });
+  reg.active.postMessage({ type: "reload-rails" });
 });
 $("#reset").addEventListener("click", async () => {
-  for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  await (await registration())?.unregister();
   location.reload();
 });
 $("#terminal-toggle").addEventListener("click", () => {
@@ -204,12 +212,12 @@ navigator.serviceWorker?.addEventListener("message", ({ data }) => {
   if (data.type === "console-result") waiting.get(data.id)?.(data.output);
 });
 async function run(code) {
-  const registration = await navigator.serviceWorker.getRegistration();
-  if (!registration?.active) return print("The app isn't running: press Try it first.", "err");
+  const reg = await registration();
+  if (!reg?.active) return print("The app isn't running: press Try it first.", "err");
   const id = ++nextId;
   const output = await new Promise((resolve) => {
     waiting.set(id, resolve);
-    registration.active.postMessage({ type: "console", id, code });
+    reg.active.postMessage({ type: "console", id, code });
   });
   waiting.delete(id);
   print(output, /^\w+(::\w+)*(Error|Exception|Invalid|NotFound)\b|^\w+Error:/.test(output.split("\n").at(-1)) ? "err" : undefined);
@@ -260,6 +268,11 @@ $("#layout-reset").addEventListener("click", () => {
 });
 
 addEventListener("resize", render);
+// Earlier playground builds put the worker on the whole site; it would answer for the docs and this page
+navigator.serviceWorker?.getRegistrations().then((all) => all.forEach((r) => r.scope !== appScope.href && r.scope.startsWith(site.href) && r.unregister()));
+
+setInterval(async () => settings.deployed && (await registration())?.active?.postMessage({ type: "ping" }), 20_000);
+
 render();
 setMachine("off", "Not running");
 if (settings.deployed) deploy();

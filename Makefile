@@ -1,10 +1,11 @@
 .DEFAULT_GOAL := help
 .PHONY: help ruby setup dev console scan health shrinks test test-system lint security check \
-        image up down logs release nfs-server nfs-prod nfs-dev docs playground-wasm playground
+        image up down logs release nfs-server nfs-prod nfs-dev docs playground-wasm playground playground-publish
 
 IMAGE ?= ghcr.io/pulgamecanica/shrink-my-evil-penguin
 VAULT ?= yoga
 FORGE ?= mini
+ENV_FILE ?= .env
 
 help: ## Show this list
 	@awk 'BEGIN { FS = ":.*## " } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } \
@@ -96,3 +97,6 @@ playground-wasm: ## Compile the app to pwa/public/app.wasm and the docs to pwa/p
 
 playground: ## Docs + in-browser app at http://localhost:5173 (needs make playground-wasm once)
 	cd pwa && bun install && bun run dev
+
+playground-publish: playground-wasm ## Upload this commit's app.wasm + assets to Garage and point the docs site at them (keys in .env)
+	@set -a; [ -f "$(ENV_FILE)" ] && . "$(ENV_FILE)"; set +a; script/playground/publish.sh

@@ -5,6 +5,7 @@ const STILL = 2000
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
 
 export default class extends Controller {
+  static values = { docsUrl: String }
   static targets = ["data", "bubble", "template", "dialog", "content", "full"]
 
   connect() {
@@ -75,7 +76,7 @@ export default class extends Controller {
 
   async docs(event) {
     const [page, anchor] = event.currentTarget.dataset.doc.split("#")
-    const url = `/docs/${page}`
+    const url = this.docsUrlValue.replace("__PAGE__", page)
     this.hide()
     if (!this.hasDialogTarget) this.element.append(this.templateTarget.content.cloneNode(true))
     this.fullTarget.href = anchor ? `${url}#${anchor}` : url
