@@ -47,3 +47,4 @@ rubies/
 dist/
 node_modules/
 /pwa/public/assets/
+/pwa/public/docs/

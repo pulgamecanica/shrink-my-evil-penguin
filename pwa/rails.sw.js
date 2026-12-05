@@ -83,7 +83,7 @@ self.addEventListener("install", (event) => {
 const rackHandler = new RackHandler(initVM, { assumeSSL: true });
 
 self.addEventListener("fetch", (event) => {
-  const bootResources = ["/boot", "/boot.js", "/boot.html", "/rails.sw.js"];
+  const bootResources = ["/boot", "/boot.js", "/boot.html", "/rails.sw.js", "/playground.html", "/playground.js"];
 
   if (
     bootResources.find((r) => new URL(event.request.url).pathname.endsWith(r))
@@ -96,8 +96,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (new URL(event.request.url).pathname.startsWith("/assets/")) {
-    event.respondWith(fetch(event.request));
+  const { pathname, origin } = new URL(event.request.url);
+  if (origin !== self.location.origin) return; // e.g. the docs' Mermaid and fonts: let the browser fetch them
+
+  if (/^\/(assets|docs)\//.test(pathname)) {
+    event.respondWith(fetch(pathname.endsWith("/") ? `${pathname}index.html` : event.request));
     return;
   }
 

@@ -88,10 +88,11 @@ docs: ## Documentation, live, at http://localhost:8000
 	docker run --rm -it -p 8000:8000 -v "$(CURDIR)":/docs squidfunk/mkdocs-material
 
 ##@ Playground
-playground-wasm: ## Compile the app to pwa/public/app.wasm in Docker (slow the first time; reruns reuse build/)
+playground-wasm: ## Compile the app to pwa/public/app.wasm and the docs to pwa/public/docs, in Docker (slow the first time; reruns reuse build/)
 	docker build -q -t smep-wasm-builder script/playground
 	docker run --rm -v "$(CURDIR)":/app -v smep-wasm-bundle:/usr/local/bundle -w /app -e BUNDLE_WITHOUT= \
 	  -e HOST_UID=$$(id -u):$$(id -g) smep-wasm-builder script/playground/build.sh
+	docker run --rm -u $$(id -u):$$(id -g) -v "$(CURDIR)":/docs squidfunk/mkdocs-material build -q -d pwa/public/docs
 
 playground: ## Serve the in-browser app at http://localhost:5173 (needs make playground-wasm once)
 	cd pwa && bun install && bun run dev
