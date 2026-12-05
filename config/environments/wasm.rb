@@ -32,7 +32,9 @@ Rails.application.configure do
   config.cache_store = :memory_store
 
   if config.respond_to?(:active_job)
-    config.active_job.queue_adapter = :test # the playground records jobs; there is no ffmpeg or media disk in a browser
+    # Jobs wait in the primary database for a worker that never comes (no ffmpeg or media disk in a browser);
+    # Mission Control at /admin/jobs lists them
+    config.active_job.queue_adapter = :solid_queue
     config.solid_queue.connects_to = nil
   end
 

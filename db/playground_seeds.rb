@@ -1,5 +1,7 @@
 # Demo data for the docs playground: one shrink in every state, nothing on disk behind it. Loaded by db/seeds.rb in wasm.
 
+load Rails.root.join("db/queue_schema.rb") unless ActiveRecord::Base.connection.table_exists?(:solid_queue_jobs)
+
 admin = User.find_or_create_by!(email_address: PLAYGROUND_ADMIN[:email_address]) { _1.assign_attributes(password: PLAYGROUND_ADMIN[:password], admin: true) }
 Setting[:onboarded_at] = Time.current
 
