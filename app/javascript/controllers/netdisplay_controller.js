@@ -47,14 +47,14 @@ export default class extends Controller {
     const style = this.networkValue
     this.wavesTarget.hidden = !this.showWaves
     this.linesTarget.hidden = style !== "lines"
-    this.navTarget.hidden = style !== "navbar"
+    if (this.hasNavTarget) this.navTarget.hidden = style !== "navbar"
     this.pillTarget.hidden = !this.active || style === "navbar" || (this.numbersValue === "never" && style !== "dot")
     this.pillTextTarget.classList.toggle("hidden", this.numbersValue !== "always")
     this.pillTextTarget.classList.toggle("group-hover:inline", this.numbersValue === "hover")
     this.pillTextTarget.classList.toggle("group-focus:inline", this.numbersValue === "hover")
     document.body.classList.toggle("net-lines", style === "lines")
     this.colors = this.palette()
-    for (const canvas of [this.wavesTarget, this.linesTarget, this.navCanvasTarget]) this.fit(canvas)
+    for (const canvas of [this.wavesTarget, this.linesTarget, ...this.navCanvasTargets]) this.fit(canvas)
 
     clearTimeout(this.poller)
     if (this.active && !document.hidden) this.poll()
@@ -183,6 +183,7 @@ export default class extends Controller {
     this.pillTextTarget.textContent = text
     this.pillTarget.setAttribute("aria-label", text)
     this.dotTarget.className = `size-2.5 rounded-full shrink-0 ${!live ? "bg-base-content/30" : d.ping == null || d.ping > 120 ? "bg-error" : d.ping > 40 ? "bg-warning" : "bg-success"}`
+    if (!this.hasNavTarget) return
     this.navTarget.title = text
     this.navTextTarget.textContent = !live ? "–" : this.numbersValue === "always" ? text.replace(`${host} `, "") : this.numbersValue === "never" ? "" : (d.ping == null ? "–" : `${Math.round(d.ping)} ms`)
     if (!this.navTarget.hidden) this.drawSpark()
