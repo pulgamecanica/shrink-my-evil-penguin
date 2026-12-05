@@ -115,11 +115,16 @@ function setMachine(state, text) {
   document.querySelectorAll("[data-machine-dot]").forEach((d) => (d.dataset.state = state));
   $("#machine-text").textContent = text;
   document.querySelectorAll("[data-needs-machine]").forEach((b) => (b.disabled = !settings.deployed));
-  if (state === "running") {
-    $("#boot").hidden = true;
-    appFrame.hidden = false;
-    if (!appFrame.getAttribute("src")) appFrame.src = "/";
-  }
+  if (state === "running") showApp();
+}
+
+// "Ready" arrives while a new worker is still installing; only an activated one answers the frame's requests
+async function showApp() {
+  const worker = (await navigator.serviceWorker.ready).active;
+  if (worker.state !== "activated") await new Promise((r) => worker.addEventListener("statechange", () => worker.state === "activated" && r()));
+  $("#boot").hidden = true;
+  appFrame.hidden = false;
+  if (!appFrame.getAttribute("src")) appFrame.src = "/";
 }
 
 navigator.serviceWorker?.addEventListener("message", ({ data }) => {
@@ -164,7 +169,63 @@ $("#reset").addEventListener("click", async () => {
   for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
   location.reload();
 });
-$("#terminal-toggle").addEventListener("click", () => { settings.termOpen = !settings.termOpen; save(); render(); });
+$("#terminal-toggle").addEventListener("click", () => {
+  settings.termOpen = !settings.termOpen;
+  save();
+  render();
+  if (settings.termOpen) termIn.focus();
+});
+
+// Terminal: each entry runs in the app's Rails, in the service worker
+const termIn = $("#term-in");
+const termOut = $("#term-out");
+const history = JSON.parse(localStorage.getItem(`${KEY}-history`) || "[]");
+let cursor = history.length;
+let nextId = 0;
+const waiting = new Map();
+const print = (text, cls) => {
+  const line = document.createElement("span");
+  if (cls) line.className = cls;
+  line.textContent = `${text}\n`;
+  termOut.append(line);
+  $("#term-body").scrollTop = $("#term-body").scrollHeight;
+};
+navigator.serviceWorker?.addEventListener("message", ({ data }) => {
+  if (data.type === "console-result") waiting.get(data.id)?.(data.output);
+});
+async function run(code) {
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration?.active) return print("The app isn't running: press Try it first.", "err");
+  const id = ++nextId;
+  const output = await new Promise((resolve) => {
+    waiting.set(id, resolve);
+    registration.active.postMessage({ type: "console", id, code });
+  });
+  waiting.delete(id);
+  print(output, /^\w+(::\w+)*(Error|Exception|Invalid|NotFound)\b|^\w+Error:/.test(output.split("\n").at(-1)) ? "err" : undefined);
+}
+termIn.addEventListener("keydown", async (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    const code = termIn.value.trim();
+    if (!code) return;
+    termIn.value = "";
+    if (history.at(-1) !== code) history.push(code);
+    localStorage.setItem(`${KEY}-history`, JSON.stringify(history.slice(-200)));
+    cursor = history.length;
+    if (code === "clear") return (termOut.textContent = "");
+    print(code.split("\n").map((l, i) => `${i ? "  ...  " : "irb> "}${l}`).join("\n"), "in");
+    termIn.disabled = true;
+    await run(code);
+    termIn.disabled = false;
+    termIn.focus();
+  } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !termIn.value.includes("\n")) {
+    e.preventDefault();
+    cursor = clamp(cursor + (e.key === "ArrowUp" ? -1 : 1), 0, history.length);
+    termIn.value = history[cursor] ?? "";
+  }
+});
+$("#term-body").addEventListener("click", () => { if (!getSelection().toString()) termIn.focus(); });
 
 // Settings
 const dialog = $("#settings");

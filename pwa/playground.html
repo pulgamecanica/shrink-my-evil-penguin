@@ -44,9 +44,11 @@
       <div class="gutter" id="gutter-rows" role="separator" aria-orientation="horizontal" aria-label="Resize terminal"></div>
       <section class="pane" id="term" data-title="Terminal">
         <div class="titlebar"><span>Terminal</span><button data-dock title="Dock">▣</button></div>
-        <div class="term-body">
-          <p>$ <span class="cursor"></span></p>
-          <p class="muted">The Rails console lands here next.</p>
+        <div class="term-body" id="term-body">
+          <pre id="term-out"><span class="muted">Rails console in the running app. Try Shrink.group(:status).count
+Enter runs · Shift+Enter adds a line · ↑ ↓ history · clear empties the screen</span>
+</pre>
+          <label class="term-line"><span class="prompt">irb&gt;</span><textarea id="term-in" rows="1" spellcheck="false" autocapitalize="off" aria-label="Ruby to run in the app"></textarea></label>
         </div>
       </section>
     </main>

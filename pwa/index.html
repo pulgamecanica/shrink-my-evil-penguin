@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- Every URL the worker doesn't answer lands here (first visit, or a hard reload, which bypasses the worker) -->
 <script>
-  navigator.serviceWorker?.getRegistration().then((registration) => {
+  if (window.top !== window) document.write("<p>Not found.</p>");
+  else navigator.serviceWorker?.getRegistration().then((registration) => {
     if (registration?.active && !navigator.serviceWorker.controller) location.reload();
     else location.replace("/playground.html");
   });

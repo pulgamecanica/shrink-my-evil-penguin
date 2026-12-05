@@ -132,4 +132,30 @@ self.addEventListener("message", async (event) => {
     await initVM(progress, { debug: event.data.debug });
     progress.updateStep("Ready");
   }
+
+  if (event.data.type === "console") {
+    const output = await evalConsole(event.data.code);
+    event.source.postMessage({ type: "console-result", id: event.data.id, output });
+  }
 });
+
+// The playground's terminal: a Rails console in the running app. Locals live on in one binding, like irb.
+const evalConsole = async (code) => {
+  const vm = await initVM();
+  self.consoleCode = code;
+  return vm.eval(`
+    require "stringio"
+    $console_binding ||= TOPLEVEL_BINDING.dup
+    code = JS.global[:consoleCode].to_s
+    out = StringIO.new
+    stdout, $stdout = $stdout, out
+    begin
+      result = $console_binding.eval(code, "(console)")
+      out.string + "=> " + result.inspect
+    rescue Exception => e
+      out.string + "#{e.class}: #{e.message}"
+    ensure
+      $stdout = stdout
+    end
+  `).toString();
+};

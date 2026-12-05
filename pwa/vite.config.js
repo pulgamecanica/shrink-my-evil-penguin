@@ -16,6 +16,16 @@ export default defineConfig({
     },
   },
   plugins: [
+    // Static hosts serve a folder's index.html; the dev server doesn't for public/, so the docs' links would break
+    {
+      name: "docs-folder-index",
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          if (/^\/docs\/(.*\/)?(\?.*)?$/.test(req.url)) req.url = req.url.replace(/\/(\?.*)?$/, "/index.html$1");
+          next();
+        });
+      },
+    },
     VitePWA({
       srcDir: ".",
       filename: "rails.sw.js",

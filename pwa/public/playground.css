@@ -95,9 +95,14 @@ body.dragging { user-select: none; }
 }
 #boot-log:empty { display: none; }
 
-.term-body { flex: 1; overflow: auto; padding: 10px 14px; background: #0d1015; font: 13px/1.5 ui-monospace, monospace; }
-.term-body p { margin: 0 0 4px; }
-.cursor { display: inline-block; width: 8px; height: 15px; vertical-align: text-bottom; background: var(--text); animation: pulse 0.6s infinite alternate; }
+.term-body { flex: 1; overflow: auto; padding: 10px 14px; background: #0d1015; font: 13px/1.5 ui-monospace, monospace; cursor: text; }
+#term-out { margin: 0; white-space: pre-wrap; word-break: break-word; font: inherit; }
+#term-out .in { color: #c4b5fd; }
+#term-out .err { color: var(--bad); }
+.term-line { display: flex; gap: 8px; align-items: flex-start; }
+.prompt { color: var(--accent); flex: none; }
+#term-in { flex: 1; resize: none; border: 0; outline: 0; padding: 0; background: none; color: var(--text); font: inherit; field-sizing: content; }
+#term-in:disabled { opacity: 0.5; }
 
 /* The folded corner: lift the page to try the app */
 #fold {
