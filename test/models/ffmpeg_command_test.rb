@@ -30,6 +30,14 @@ class FfmpegCommandTest < ActiveSupport::TestCase
     assert cmd.index("-map 0:1") < cmd.index("-map 0:3")
   end
 
+  test "every surround channel count is remapped to the one layout libopus accepts" do
+    { 3 => "3.0", 4 => "quad", 5 => "5.0", 7 => "6.1", 8 => "7.1" }.each do |channels, layout|
+      cmd = FfmpegCommand.new(shrink([ track(1, "audio", "encode", out_codec: "opus", channels:) ])).to_a.join(" ")
+      assert_match "aformat=channel_layouts=#{layout}", cmd
+    end
+    assert_no_match "aformat", FfmpegCommand.new(shrink([ track(1, "audio", "encode", out_codec: "opus", channels: 2) ])).to_a.join(" ")
+  end
+
   test "MP4 text subtitles become mov_text; AV1 uses film grain" do
     cmd = FfmpegCommand.new(shrink([ track(0, "video", "encode", out_codec: "av1"), track(1, "subtitle", "copy") ],
                                    ext: "mp4", values: { "profile" => "av1-grain" })).to_a.join(" ")

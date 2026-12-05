@@ -53,6 +53,19 @@ class ShrinkPipelineTest < ActiveJob::TestCase
     assert_not Dir.exist?(shrink.lock_dir)
   end
 
+  test "a dropped track longer than the kept ones doesn't fail the duration check" do
+    long = "#{@root}/long.mkv"
+    system("ffmpeg", "-v", "error", "-i", @movie, "-f", "lavfi", "-i", "sine=duration=6", "-map", "0:0", "-map", "0:1", "-map", "1",
+           "-c:v", "copy", "-c:a", "pcm_s16le", "-metadata:s:a:0", "language=eng", "-metadata:s:a:1", "language=rus", long, exception: true)
+    FileUtils.mv(long, @movie)
+    LibraryScan.new.run
+    assert_operator @file.reload.duration, :>, 5
+
+    perform_enqueued_jobs { @operation.start! }
+    shrink = @operation.shrinks.sole
+    assert_equal "ready", shrink.status, shrink.error
+  end
+
   test "an unexpected error leaves the shrink retryable, not stuck as running" do
     original = Stage.method(:for)
     Stage.define_singleton_method(:for) { |_| raise NameError, "boom" }

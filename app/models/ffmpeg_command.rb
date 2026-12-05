@@ -1,5 +1,6 @@
 class FfmpegCommand
-  OPUS_LAYOUTS = { 6 => "5.1", 8 => "7.1" }.freeze
+  # libopus takes exactly one layout per channel count; anything else (2.1, 4.0, 5.1(side)…) fails with EINVAL
+  OPUS_LAYOUTS = { 3 => "3.0", 4 => "quad", 5 => "5.0", 6 => "5.1", 7 => "6.1", 8 => "7.1" }.freeze
 
   def initialize(shrink)
     @shrink = shrink
