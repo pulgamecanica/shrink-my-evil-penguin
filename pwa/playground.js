@@ -7,6 +7,7 @@ const $ = (s) => document.querySelector(s);
 const desk = $("#desk");
 const panes = { docs: $("#docs"), app: $("#app"), term: $("#term") };
 const appFrame = $("#app > iframe");
+let topZ = 20;
 const workerUrl = import.meta.env.MODE === "production" ? "/rails.sw.js" : "/dev-sw.js?dev-sw";
 
 // Layout: docs | app side by side, the terminal a full-width row below; floating panes leave the grid
@@ -39,15 +40,24 @@ function render() {
   Object.entries(panes).forEach(([id, pane], i) => {
     pane.hidden = !visible(id);
     const floating = visible(id) && !!settings.float[id];
+    if (floating && !pane.classList.contains("floating")) pane.style.zIndex = String(++topZ);
     pane.classList.toggle("floating", floating);
-    const r = settings.rects[id] || { x: 80 + i * 40, y: 80 + i * 40, w: Math.min(760, innerWidth - 160), h: Math.min(520, innerHeight - 160) };
-    Object.assign(pane.style, floating ? { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` } : { left: "", top: "", width: "", height: "" });
+    Object.assign(pane.style, floating ? place(settings.rects[id], i) : { left: "", top: "", width: "", height: "", zIndex: "" });
   });
 
   document.body.classList.toggle("deployed", settings.deployed);
   document.body.classList.toggle("bar-pinned", settings.pinned);
   $("#terminal-toggle").setAttribute("aria-pressed", settings.termOpen);
   $("#deploy").hidden = settings.deployed;
+}
+
+// A saved window always lands on screen and big enough to grab, whatever the window size is now
+function place(saved, i) {
+  const w = clamp(saved?.w || Math.min(760, innerWidth - 160), 280, innerWidth - 16);
+  const h = clamp(saved?.h || Math.min(520, innerHeight - 160), 160, innerHeight - 16);
+  const x = clamp(saved?.x ?? 80 + i * 40, 0, innerWidth - w);
+  const y = clamp(saved?.y ?? 80 + i * 40, 0, innerHeight - h);
+  return { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` };
 }
 
 // Dragging the gutters resizes the columns and the terminal row
@@ -71,9 +81,9 @@ drag($("#gutter-cols"), (e, box) => { settings.split = clamp(((e.clientX - box.l
 drag($("#gutter-rows"), (e, box) => { settings.termHeight = clamp(((box.bottom - e.clientY) / box.height) * 100, 10, 80); });
 
 // Floating windows move by their title bar and remember where they were
-let topZ = 20;
 function remember(id) {
   const p = panes[id];
+  if (!p.offsetWidth || !p.offsetHeight) return;
   settings.rects[id] = { x: p.offsetLeft, y: p.offsetTop, w: p.offsetWidth, h: p.offsetHeight };
   save();
 }
@@ -249,6 +259,7 @@ $("#layout-reset").addEventListener("click", () => {
   save(); render(); syncSettings();
 });
 
+addEventListener("resize", render);
 render();
 setMachine("off", "Not running");
 if (settings.deployed) deploy();
