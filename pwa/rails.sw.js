@@ -96,6 +96,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  if (new URL(event.request.url).pathname.startsWith("/assets/")) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
+
   const viteResources = ["node_modules", "@vite"];
 
   if (viteResources.find((r) => event.request.url.includes(r))) {

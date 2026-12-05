@@ -1,4 +1,6 @@
 output_dir: pwa/public
+# script/playground/build.sh precompiles, so the assets can also be served as static files next to app.wasm
+skip_assets_precompile: true
 # Specify the list of directories to be included into the final
 # app.wasm file.
 pack_directories:

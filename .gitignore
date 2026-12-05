@@ -46,3 +46,4 @@ build/
 rubies/
 dist/
 node_modules/
+/pwa/public/assets/

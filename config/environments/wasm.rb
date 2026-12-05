@@ -9,6 +9,8 @@ require "openssl"
 require "net/http"
 OpenSSL::SSL = Module.new.tap { _1.const_set(:SSLError, Class.new(OpenSSL::OpenSSLError)) } unless defined?(OpenSSL::SSL)
 
+PLAYGROUND_ADMIN = { email_address: "admin@example.com", password: "password" }.freeze
+
 ActiveSupport::Notifications.subscribe("load_config_initializer.railties") { |*, payload| puts "Loading #{File.basename(payload[:initializer])}" }
 
 Rails.application.configure do

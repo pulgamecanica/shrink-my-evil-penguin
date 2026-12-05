@@ -1,2 +1,9 @@
-<meta http-equiv="Refresh" content="0; url=/boot.html" />
-<p>Please follow <a href="/boot.html">this link</a>.</p>
+<!doctype html>
+<!-- Every URL the worker doesn't answer lands here (first visit, or a hard reload, which bypasses the worker) -->
+<script>
+  navigator.serviceWorker?.getRegistration().then((registration) => {
+    if (registration?.active && !navigator.serviceWorker.controller) location.reload();
+    else location.replace("/boot.html");
+  });
+</script>
+<p>Loading… or open <a href="/boot.html">the playground</a>.</p>

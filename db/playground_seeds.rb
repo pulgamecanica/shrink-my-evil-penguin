@@ -1,6 +1,6 @@
 # Demo data for the docs playground: one shrink in every state, nothing on disk behind it. Loaded by db/seeds.rb in wasm.
 
-admin = User.find_or_create_by!(email_address: "admin@example.com") { _1.assign_attributes(password: "password", admin: true) }
+admin = User.find_or_create_by!(email_address: PLAYGROUND_ADMIN[:email_address]) { _1.assign_attributes(password: PLAYGROUND_ADMIN[:password], admin: true) }
 Setting[:onboarded_at] = Time.current
 
 titles = [
