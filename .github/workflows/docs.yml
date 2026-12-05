@@ -3,9 +3,9 @@ name: Docs
 on:
   push:
     branches: [ main ]
-    paths: [ "docs/**", "mkdocs.yml", ".github/workflows/docs.yml" ]
+    paths: [ "docs/**", "mkdocs.yml", "pwa/**", ".github/workflows/docs.yml" ]
   pull_request:
-    paths: [ "docs/**", "mkdocs.yml", ".github/workflows/docs.yml" ]
+    paths: [ "docs/**", "mkdocs.yml", "pwa/**", ".github/workflows/docs.yml" ]
   workflow_dispatch:
 
 permissions:
@@ -22,9 +22,15 @@ jobs:
         with:
           python-version: "3.x"
       - run: pip install "mkdocs-material==9.*"
-      - run: mkdocs build --strict
+      # The site is the playground: docs first, the app (app.wasm from Garage, see make playground-publish) beside them
+      - run: mkdocs build --strict -d pwa/public/docs
+      - uses: oven-sh/setup-bun@v2
+      - if: github.event_name != 'pull_request'
+        run: test -f pwa/.env.production || { echo "::error::No playground build published; run make playground-publish and commit pwa/.env.production"; exit 1; }
+      - working-directory: pwa
+        run: bun install --frozen-lockfile && bun run build
       - if: github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdocs gh-deploy --force --strict
+          ghp-import --no-jekyll --push --force pwa/dist

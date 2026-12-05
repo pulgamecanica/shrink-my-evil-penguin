@@ -8,12 +8,12 @@
     <%= csp_meta_tag %>
     <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
     <%= yield :head %>
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="icon" href="<%= root_path %>icon.svg" type="image/svg+xml">
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="min-h-screen bg-base-200 <%= "bg-#{appearance["background"]}" %>" data-controller="tip netdisplay"
+  <body class="min-h-screen bg-base-200 <%= "bg-#{appearance["background"]}" %>" data-controller="tip netdisplay" data-tip-docs-url-value="<%= docs_path(page: "__PAGE__") %>"
         data-action="keydown@window->tip#escape appearance:changed@window->netdisplay#sync turbo:morph@window->netdisplay#sync turbo:render@window->netdisplay#sync"
         data-netdisplay-url-value="<%= telemetry_path %>" data-netdisplay-network-value="<%= authenticated? ? appearance["network"] : "off" %>"
         data-netdisplay-intensity-value="<%= appearance["intensity"] %>" data-netdisplay-numbers-value="<%= appearance["numbers"] %>"
@@ -39,7 +39,7 @@
       <div class="modal-box max-w-4xl h-[80vh] p-0 flex flex-col">
         <div class="flex items-center gap-3 px-5 py-3 border-b border-base-300">
           <h2 class="font-bold grow">Docs</h2>
-          <a class="link link-primary text-sm" data-tip-target="full" target="_blank" href="/docs/subtitle-studio">Open full page ↗</a>
+          <a class="link link-primary text-sm" data-tip-target="full" target="_blank" href="<%= docs_path(page: "subtitle-studio") %>">Open full page ↗</a>
           <button type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="Close" data-action="tip#close">✕</button>
         </div>
         <div class="grow overflow-y-auto px-5 py-4" data-doc-scroll data-tip-target="content"></div>
