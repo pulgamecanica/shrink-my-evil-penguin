@@ -100,7 +100,7 @@ self.addEventListener("fetch", (event) => {
   const { pathname, origin } = new URL(event.request.url);
   if (origin !== self.location.origin) return; // e.g. the docs' Mermaid and fonts: let the browser fetch them
 
-  if (/^\/(assets|docs)\//.test(pathname)) {
+  if (/^\/(assets|docs|demo)\//.test(pathname)) {
     event.respondWith(fetch(pathname.endsWith("/") ? `${pathname}index.html` : event.request));
     return;
   }

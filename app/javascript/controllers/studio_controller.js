@@ -24,7 +24,7 @@ export default class extends Controller {
 
   static values = {
     fileId: Number, statusUrl: String, trackUrl: String, peaksUrl: String, hlsUrl: String, stopUrl: String,
-    versionsUrl: String, jellyfinId: String, audioIndex: String, fps: Number, duration: Number,
+    versionsUrl: String, jellyfinId: String, videoUrl: String, audioIndex: String, fps: Number, duration: Number,
   }
 
   connect() {
@@ -164,6 +164,7 @@ export default class extends Controller {
 
   setupVideo() {
     const video = this.videoTarget
+    if (this.videoUrlValue) return (video.src = this.videoUrlValue)
     if (!this.jellyfinIdValue) {
       this.playTarget.disabled = true
       return

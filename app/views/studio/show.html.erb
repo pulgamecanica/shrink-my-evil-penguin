@@ -20,6 +20,7 @@
      data-studio-stop-url-value="<%= studio_stop_path(@file) %>"
      data-studio-versions-url-value="<%= studio_versions_path(@file) %>"
      data-studio-jellyfin-id-value="<%= @jellyfin_id %>"
+     data-studio-video-url-value="<%= PLAYGROUND_VIDEOS[@file.path] if Rails.env.wasm? %>"
      data-studio-audio-index-value="<%= audio_index %>"
      data-studio-fps-value="<%= fps %>"
      data-studio-duration-value="<%= @file.duration.to_f %>"
