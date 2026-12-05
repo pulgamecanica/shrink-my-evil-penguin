@@ -10,13 +10,13 @@
       
       
       
-        <link rel="canonical" href="https://pulgamecanica.github.io/shrink-my-evil-penguin/development/">
+        <link rel="canonical" href="https://pulgamecanica.github.io/shrink-my-evil-penguin/docs/configuration/">
       
       
-        <link rel="prev" href="../troubleshooting/">
+        <link rel="prev" href="../pipeline/">
       
       
-        <link rel="next" href="../roadmap/">
+        <link rel="next" href="../troubleshooting/">
       
       
         
@@ -27,7 +27,7 @@
     
     
       
-        <title>Development - ShrinkMyEvilPenguin</title>
+        <title>Configuration - ShrinkMyEvilPenguin</title>
       
     
     
@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#development" class="md-skip">
+        <a href="#configuration" class="md-skip">
           Skip to content
         </a>
       
@@ -113,7 +113,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Development
+              Configuration
             
           </span>
         </div>
@@ -417,10 +417,37 @@
       
   
   
+    
   
   
-    <li class="md-nav__item">
-      <a href="../configuration/" class="md-nav__link">
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
         
   
   
@@ -436,6 +463,70 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#integrations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Integrations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#system-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        System settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment-composeyaml-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment (compose.yaml only)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#presets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Presets
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
     </li>
   
 
@@ -471,37 +562,10 @@
       
   
   
-    
   
   
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
-      
-        
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Development
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
         
   
   
@@ -517,59 +581,6 @@
   
 
       </a>
-      
-        
-
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#things-worth-knowing" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Things worth knowing
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#layout" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Layout
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#releases" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Releases
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
     </li>
   
 
@@ -716,10 +727,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#things-worth-knowing" class="md-nav__link">
+  <a href="#integrations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Things worth knowing
+        Integrations
       
     </span>
   </a>
@@ -727,10 +738,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#layout" class="md-nav__link">
+  <a href="#system-settings" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Layout
+        System settings
       
     </span>
   </a>
@@ -738,10 +749,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#releases" class="md-nav__link">
+  <a href="#deployment-composeyaml-only" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Releases
+        Deployment (compose.yaml only)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#presets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Presets
       
     </span>
   </a>
@@ -768,68 +790,202 @@
   
 
 
-<h1 id="development">Development<a class="headerlink" href="#development" title="Permanent link">&para;</a></h1>
-<div class="highlight"><pre><span></span><code>make<span class="w"> </span>ruby<span class="w">      </span><span class="c1"># once: install the Ruby from .ruby-version</span>
-make<span class="w"> </span>setup<span class="w">     </span><span class="c1"># gems + databases</span>
-make<span class="w"> </span>nfs-dev<span class="w">   </span><span class="c1"># once: mount the media server at /data over Tailscale</span>
-make<span class="w"> </span>dev<span class="w">       </span><span class="c1"># web + Tailwind + the job worker → http://localhost:3000</span>
-make<span class="w"> </span>docs<span class="w">      </span><span class="c1"># this documentation, live, at http://localhost:8000</span>
-</code></pre></div>
-<p><code>make</code> lists every target:</p>
+<h1 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h1>
+<p>Everything can be set in the browser. Any value can also come from the environment: it then wins, and the page
+shows it as <em>set by environment</em>. Lookup order: <code>SMEP_&lt;KEY&gt;</code> environment variable → the app's settings → default.</p>
+<h2 id="integrations">Integrations<a class="headerlink" href="#integrations" title="Permanent link">&para;</a></h2>
+<p><code>SMEP_&lt;SERVICE&gt;_&lt;FIELD&gt;</code>, e.g. <code>SMEP_RADARR_URL</code>, <code>SMEP_RADARR_API_KEY</code>. Each has a <strong>Test</strong> button in
+Settings → Integrations. A service that isn't configured just skips its steps.</p>
 <table>
 <thead>
 <tr>
-<th>Area</th>
-<th>Targets</th>
+<th>Service</th>
+<th>Fields</th>
+<th>Used for</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Everyday</td>
-<td><code>dev</code>, <code>console</code>, <code>scan</code>, <code>health</code>, <code>shrinks</code></td>
+<td>Radarr</td>
+<td><code>URL</code>, <code>API_KEY</code></td>
+<td>original language of movies; removing a movie after its swap; replace names</td>
 </tr>
 <tr>
-<td>Quality</td>
-<td><code>test</code>, <code>test-system</code> (headless Chrome), <code>lint</code>, <code>security</code>, <code>check</code> (all of it, like CI)</td>
+<td>Sonarr</td>
+<td><code>URL</code>, <code>API_KEY</code></td>
+<td>original language of shows; unmonitoring swapped episodes; replace names</td>
 </tr>
 <tr>
-<td>Docker</td>
-<td><code>image</code>, <code>up</code> / <code>down</code> / <code>logs</code> (the production image locally on :3999), <code>release VERSION=…</code></td>
+<td>qBittorrent</td>
+<td><code>URL</code>, <code>USERNAME</code>, <code>PASSWORD</code></td>
+<td>finding the torrent behind a file and deleting it (what frees the space)</td>
 </tr>
 <tr>
-<td>Storage</td>
-<td><code>nfs-server</code>, <code>nfs-prod</code>, <code>nfs-dev</code></td>
+<td>Seerr</td>
+<td><code>URL</code>, <code>API_KEY</code></td>
+<td>showing who requested a title (read-only)</td>
 </tr>
 <tr>
-<td>Docs</td>
-<td><code>docs</code></td>
+<td>Jellyfin</td>
+<td><code>URL</code>, <code>API_KEY</code></td>
+<td>refreshing the library right after a swap</td>
 </tr>
 </tbody>
 </table>
-<h2 id="things-worth-knowing">Things worth knowing<a class="headerlink" href="#things-worth-knowing" title="Permanent link">&para;</a></h2>
-<ul>
-<li><strong>Restart <code>make dev</code> after adding a folder under <code>app/</code> or a recurring task.</strong> Code in existing folders reloads by
-  itself; new folders and schedules are only picked up at boot.</li>
-<li><strong>Two machines at once are safe</strong>: a lock on the media disk (<code>/data/.smep/locks/&lt;inode&gt;</code>) stops two workers from
-  touching the same file.</li>
-<li><strong>The pipeline tests run the real thing</strong> (ffmpeg + rsync on a generated movie). Without ffmpeg they're skipped.</li>
-<li><strong>Code explains itself</strong>: comments only for a <em>why</em> the code can't show.</li>
-<li><strong>Commits</strong>: conventional commits, no secrets (<code>.env</code> is ignored; <code>.env.example</code> lists every variable).</li>
-</ul>
-<h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>app/models/    config (env → db → defaults), plan (track plan, pure), ffmpeg_command, library_scan,
-               library_match, torrents, arr_naming, probe (short commands), runner (long commands)
-app/stages/    one class per pipeline step: preflight fetch import encode verify return
-               recheck untrack swap release refresh audit
-app/checks/    one class per health check
-app/clients/   api_client (Net::HTTP, timeouts) + radarr sonarr qbittorrent seerr jellyfin
-app/jobs/      advance_shrink cleanup_shrink sweep_shrinks scan_library match_operation run_health_checks
-</code></pre></div>
-<p>Design decisions and their reasons: <a href="https://github.com/pulgamecanica/shrink-my-evil-penguin/blob/main/SPEC.md">SPEC.md</a>.</p>
-<h2 id="releases">Releases<a class="headerlink" href="#releases" title="Permanent link">&para;</a></h2>
-<p>Every push to <code>main</code> publishes <code>ghcr.io/pulgamecanica/shrink-my-evil-penguin:latest</code> (and <code>:sha-&lt;commit&gt;</code>).
-<code>make release VERSION=x.y.z</code> tags and pushes; that also publishes <code>:x.y.z</code> and <code>:x.y</code>. The documentation is published to GitHub Pages from the
-<code>gh-pages</code> branch on every push to <code>main</code> that touches <code>docs/</code> or <code>mkdocs.yml</code>.</p>
+<h2 id="system-settings">System settings<a class="headerlink" href="#system-settings" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting (<code>SMEP_…</code>)</th>
+<th>Default</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MEDIA_ROOT</code></td>
+<td><code>/data</code></td>
+<td>where the worker sees the media disk (Radarr/Sonarr/qBittorrent's path); <strong>environment only</strong>. The paths below default to folders inside it</td>
+</tr>
+<tr>
+<td><code>MOVIE_LIBRARIES</code></td>
+<td><code>&lt;media root&gt;/movies</code></td>
+<td>comma-separated folders, as the worker sees them</td>
+</tr>
+<tr>
+<td><code>SHOW_LIBRARIES</code></td>
+<td><code>&lt;media root&gt;/shows</code></td>
+<td>same, for shows</td>
+</tr>
+<tr>
+<td><code>TORRENT_ROOT</code></td>
+<td><code>&lt;media root&gt;/torrents</code></td>
+<td>where qBittorrent saves downloads</td>
+</tr>
+<tr>
+<td><code>TORRENT_CATEGORIES</code></td>
+<td><code>radarr,sonarr</code></td>
+<td>only these qBittorrent categories are searched (empty = all)</td>
+</tr>
+<tr>
+<td><code>TMP_DIR</code></td>
+<td><code>&lt;media root&gt;/.smep/tmp</code></td>
+<td>results wait here before the swap; must be on the library's filesystem</td>
+</tr>
+<tr>
+<td><code>SCRATCH_DIR</code></td>
+<td><code>/scratch</code></td>
+<td>fast local disk for fetch and encode</td>
+</tr>
+<tr>
+<td><code>SENTINEL</code></td>
+<td><code>&lt;media root&gt;/.smep-sentinel</code></td>
+<td>exists only on the real media disk; missing = storage offline</td>
+</tr>
+<tr>
+<td><code>NFS_HOST</code></td>
+<td>empty</td>
+<td>the NFS server, for the reachability check (empty = skip)</td>
+</tr>
+<tr>
+<td><code>JELLYFIN_PATH_PREFIX</code></td>
+<td>media root</td>
+<td>how Jellyfin sees the media root</td>
+</tr>
+<tr>
+<td><code>ENCODE_SLOTS</code></td>
+<td><code>1</code></td>
+<td>encodes at once; <strong>environment only</strong>, restart the worker to apply</td>
+</tr>
+<tr>
+<td><code>ENCODER_THREADS</code></td>
+<td><code>16</code></td>
+<td>threads per encode</td>
+</tr>
+<tr>
+<td><code>TRANSFER_BWLIMIT_MBPS</code></td>
+<td><code>40</code></td>
+<td>limit for copies <em>from</em> the media server; copies <em>to</em> it run at the network's speed</td>
+</tr>
+<tr>
+<td><code>DATA_MAX_USE_PCT</code></td>
+<td><code>95</code></td>
+<td>never fill the media disk past this</td>
+</tr>
+<tr>
+<td><code>SCRATCH_MIN_FREE_GB</code></td>
+<td><code>100</code></td>
+<td>free space required on scratch before fetching</td>
+</tr>
+<tr>
+<td><code>SCAN_INTERVAL_HOURS</code></td>
+<td><code>6</code></td>
+<td>how often the library is rescanned</td>
+</tr>
+<tr>
+<td><code>AUTO_SWAP</code></td>
+<td><code>false</code></td>
+<td>swap verified results (shrinks and replaces) without pressing <strong>Swap in</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="deployment-composeyaml-only">Deployment (<code>compose.yaml</code> only)<a class="headerlink" href="#deployment-composeyaml-only" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SMEP_VERSION</code></td>
+<td><code>latest</code></td>
+<td>image tag</td>
+</tr>
+<tr>
+<td><code>SMEP_PORT</code></td>
+<td><code>3000</code></td>
+<td>port of the web interface</td>
+</tr>
+<tr>
+<td><code>SMEP_MEDIA_HOST_DIR</code></td>
+<td><code>/mnt/yoga-media</code></td>
+<td>the media disk on the host, mounted at <code>/data</code> (change that <code>target:</code> with <code>SMEP_MEDIA_ROOT</code>)</td>
+</tr>
+<tr>
+<td><code>SMEP_SCRATCH_HOST_DIR</code></td>
+<td><code>/srv/smep/scratch</code></td>
+<td>scratch dir on the host, mounted at <code>/scratch</code></td>
+</tr>
+<tr>
+<td><code>SMEP_WORKER_CPUS</code></td>
+<td><code>24</code></td>
+<td>CPU limit of the worker</td>
+</tr>
+<tr>
+<td><code>SMEP_WORKER_MEMORY</code></td>
+<td><code>4g</code></td>
+<td>memory limit of the worker (an encode over it is killed, not the UI)</td>
+</tr>
+<tr>
+<td><code>SECRET_KEY_BASE</code></td>
+<td>generated</td>
+<td>generated once into the storage volume when empty</td>
+</tr>
+<tr>
+<td><code>SMEP_SETUP_TOKEN</code></td>
+<td>derived</td>
+<td>the first-run setup token (otherwise printed in the web log)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="presets">Presets<a class="headerlink" href="#presets" title="Permanent link">&para;</a></h2>
+<p>Presets (any user, <strong>Presets</strong> page) are named settings for a shrink: languages to keep, original language and forced
+subtitles, image subtitles, commentary, one audio track per language, the encoding profile (<code>hevc</code>, <code>av1</code>,
+<code>av1-grain</code>, <code>tracks-only</code>), CRF and encoder preset, Opus bitrates, and the minimum gain to swap. One is the default;
+each run can override any field, and the run keeps a frozen copy.</p>
 
 
 
