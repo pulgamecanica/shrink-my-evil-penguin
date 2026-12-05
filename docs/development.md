@@ -44,6 +44,7 @@ Design decisions and their reasons: [SPEC.md](https://github.com/pulgamecanica/s
 
 ## Releases
 
-Every push to `main` publishes `ghcr.io/pulgamecanica/shrink-my-evil-penguin:latest` (and `:sha-<commit>`).
+Every push to `main` publishes `ghcr.io/pulgamecanica/shrink-my-evil-penguin:latest` (and `:sha-<commit>`) and
+deploys it on Coolify (see [Install → Updates](install.md#updates)).
 `make release VERSION=x.y.z` tags and pushes; that also publishes `:x.y.z` and `:x.y`. The documentation is published to GitHub Pages from the
 `gh-pages` branch on every push to `main` that touches `docs/` or `mkdocs.yml`.

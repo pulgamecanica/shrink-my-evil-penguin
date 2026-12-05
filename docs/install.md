@@ -84,6 +84,12 @@ Plain Docker works the same way: `docker compose up -d` next to a `.env` file.
 
 Every merge to `main` publishes `ghcr.io/pulgamecanica/shrink-my-evil-penguin:latest` (and `:sha-<commit>`);
 each `v*` tag also publishes `:x.y.z` and `:x.y`.
-In Coolify, **Redeploy** pulls the newest image (or set `SMEP_VERSION` to a specific one).
+The Release workflow then calls Coolify's deploy webhook, so the new image goes live by itself. It needs two repository
+secrets (GitHub → Settings → Secrets and variables → Actions):
+
+- `COOLIFY_DEPLOY_URL`: the resource's **Deploy Webhook** URL (Coolify → the resource → Webhooks).
+- `COOLIFY_TOKEN`: an API token with deploy permission (Coolify → Keys & Tokens → API tokens).
+
+**Redeploy** in Coolify does the same by hand; set `SMEP_VERSION` to pin one image instead of `latest`.
 
 Redeploying restarts the worker: a running encode or copy starts that step again (copies resume where they were).

@@ -99,4 +99,4 @@ playground: ## Docs + in-browser app at http://localhost:5173 (needs make playgr
 	cd pwa && bun install && bun run dev
 
 playground-publish: playground-wasm ## Upload this commit's app.wasm + assets to Garage and point the docs site at them (keys in .env)
-	@set -a; [ -f "$(ENV_FILE)" ] && . "$(ENV_FILE)"; set +a; script/playground/publish.sh
+	@set -a; [ -f "$(ENV_FILE)" ] && . "$(abspath $(ENV_FILE))"; set +a; script/playground/publish.sh
