@@ -2,12 +2,18 @@
 <div class="card bg-base-100 shadow-sm max-w-sm mx-auto mt-16">
   <div class="card-body">
     <h1 class="card-title text-2xl">🐧 Sign in</h1>
+    <% demo = PLAYGROUND_ADMIN if Rails.env.wasm? %>
+    <% if demo %>
+      <div role="alert" class="alert alert-info alert-soft text-sm">
+        <span>Playground: sign in as <strong><%= demo[:email_address] %></strong> with password <strong><%= demo[:password] %></strong> (already filled in).</span>
+      </div>
+    <% end %>
     <%= form_with url: session_path do |f| %>
       <fieldset class="fieldset">
         <legend class="fieldset-legend">Email</legend>
-        <%= f.email_field :email_address, required: true, autofocus: true, autocomplete: "username", value: params[:email_address], class: "input w-full" %>
+        <%= f.email_field :email_address, required: true, autofocus: true, autocomplete: "username", value: params[:email_address] || demo&.dig(:email_address), class: "input w-full" %>
         <legend class="fieldset-legend">Password</legend>
-        <%= f.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, class: "input w-full" %>
+        <%= f.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, value: demo&.dig(:password), class: "input w-full" %>
       </fieldset>
       <%= f.submit "Sign in", class: "btn btn-primary w-full mt-4" %>
     <% end %>
