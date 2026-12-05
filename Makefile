@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 .PHONY: help ruby setup dev console scan health shrinks test test-system lint security check \
-        image up down logs release nfs-server nfs-prod nfs-dev docs
+        image up down logs release nfs-server nfs-prod nfs-dev docs playground-wasm playground
 
 IMAGE ?= ghcr.io/pulgamecanica/shrink-my-evil-penguin
 VAULT ?= yoga
@@ -86,3 +86,12 @@ nfs-dev: ## On this laptop: mount it over Tailscale and link /data
 
 docs: ## Documentation, live, at http://localhost:8000
 	docker run --rm -it -p 8000:8000 -v "$(CURDIR)":/docs squidfunk/mkdocs-material
+
+##@ Playground
+playground-wasm: ## Compile the app to pwa/public/app.wasm in Docker (slow the first time; reruns reuse build/)
+	docker build -q -t smep-wasm-builder script/playground
+	docker run --rm -v "$(CURDIR)":/app -v smep-wasm-bundle:/usr/local/bundle -w /app -e BUNDLE_WITHOUT= \
+	  -e HOST_UID=$$(id -u):$$(id -g) smep-wasm-builder script/playground/build.sh
+
+playground: ## Serve the in-browser app at http://localhost:5173 (needs make playground-wasm once)
+	cd pwa && bun install && bun run dev

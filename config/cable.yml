@@ -13,3 +13,6 @@ test:
 
 production:
   <<: *solid
+
+wasm:
+  adapter: <%= ENV.fetch("ACTION_CABLE_ADAPTER") { "inline" } %>

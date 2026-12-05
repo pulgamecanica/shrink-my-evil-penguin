@@ -1,5 +1,7 @@
 require_relative "boot"
 
+require "wasmify/rails/shim" if RUBY_PLATFORM.include?("wasm")
+
 require "rails"
 # Pick the frameworks you want:
 require "active_model/railtie"
@@ -26,7 +28,7 @@ module ShrinkMyEvilPenguin
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    config.autoload_lib(ignore: %w[assets tasks wasm])
 
     # Configuration for the application, engines, and railties goes here.
     #

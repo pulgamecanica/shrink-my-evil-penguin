@@ -39,3 +39,10 @@
 !/app/assets/builds/.keep
 
 site/
+# Ignore the compiled WebAssembly modules
+*.wasm
+# Ignore ruby.wasm build artefacts
+build/
+rubies/
+dist/
+node_modules/
