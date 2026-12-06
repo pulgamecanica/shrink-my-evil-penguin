@@ -27,4 +27,15 @@ class ShrinksControllerTest < ActionDispatch::IntegrationTest
     post bulk_shrinks_path, params: { act: "cancel", ids: [ @shrinks.first.id ] }
     assert_equal %w[cancelled queued], @shrinks.map { _1.reload.status }
   end
+
+  test "a progress tick replaces only that row, and refreshes the shrink's own page" do
+    shrink = @shrinks.first
+    shrink.update!(status: "running", stage: "encode")
+    assert_turbo_stream_broadcasts(:shrinks, count: 1) do
+      assert_turbo_stream_broadcasts(shrink, count: 1) { shrink.progress!(0.5, detail: "7 fps") }
+    end
+    row = capture_turbo_stream_broadcasts(:shrinks).last
+    assert_equal [ "replace", ActionView::RecordIdentifier.dom_id(shrink) ], [ row["action"], row["target"] ]
+    assert_includes row.to_html, "7 fps"
+  end
 end

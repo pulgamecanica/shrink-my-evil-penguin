@@ -105,7 +105,13 @@ class Shrink < ApplicationRecord
     return if @last_progress && Time.now - @last_progress < 2
     @last_progress = Time.now
     update!(progress: fraction.clamp(0, 1), eta_seconds: eta&.round, detail:)
-    broadcast
+    broadcast_progress
+  end
+
+  # A progress tick replaces only this row (no page fetch); the shrink's own page refreshes for its live log
+  def broadcast_progress
+    Turbo::StreamsChannel.broadcast_replace_to(:shrinks, target: self, partial: "shrinks/shrink", locals: { shrink: self })
+    Turbo::StreamsChannel.broadcast_refresh_to(self)
   end
 
   def broadcast = Turbo::StreamsChannel.broadcast_refresh_to(:shrinks)
