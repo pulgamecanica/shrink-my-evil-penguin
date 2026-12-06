@@ -1,6 +1,7 @@
 require "test_helper"
 
 class TelemetryTest < ActiveSupport::TestCase
+  include ActionCable::TestHelper
   MOUNTSTATS = <<~STATS
     device /dev/sda1 mounted on / with fstype ext4
     device yoga:/srv/data/media mounted on /data with fstype nfs4 statvers=1.1
@@ -36,6 +37,14 @@ class TelemetryTest < ActiveSupport::TestCase
       assert_in_delta 100, entry["up"], 5
       assert_equal 2, entry["history"].size
       assert_not Telemetry.current["stale"]
+    end
+  end
+
+  test "each sample is pushed to open pages, without the history they already have" do
+    with_env("SMEP_NFS_HOST" => "127.0.0.1") do
+      assert_broadcasts("telemetry", 1) { Telemetry.sample(mountstats: MOUNTSTATS, netdev: NETDEV) }
+      pushed = broadcasts("telemetry").last.then { JSON.parse(_1) }
+      assert_equal %w[at down host ping read source up written], pushed.keys.sort
     end
   end
 

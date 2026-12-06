@@ -45,6 +45,7 @@ module Telemetry
     tmp = "#{path}.#{Process.pid}"
     File.write(tmp, entry.to_json)
     File.rename(tmp, path)
+    ActionCable.server.broadcast("telemetry", entry.except("history"))
     entry
   end
 
