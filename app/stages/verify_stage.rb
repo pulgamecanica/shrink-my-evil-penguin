@@ -31,7 +31,20 @@ class VerifyStage < Stage
     def kept_duration
       kept = shrink.kept_tracks.filter_map { _1["index"] if _1["type"].in?(%w[video audio]) }
       streams = Array(shrink.media_file.probe&.dig("streams")).select { kept.include?(_1["index"]) }
-      streams.filter_map { stream_duration(_1) }.max || shrink.media_file.duration.to_f
+      streams.filter_map { stream_duration(_1) || last_packet_end(_1["index"]) }.max || shrink.media_file.duration.to_f
+    end
+
+    # MPEG-TS (.m2ts) often reports no duration per stream: read where its last packets end instead
+    def last_packet_end(index)
+      source = File.exist?(shrink.input_path) ? shrink.input_path : shrink.source_path
+      start = shrink.media_file.probe&.dig("format", "start_time").to_f
+      from = start + [ shrink.media_file.duration.to_f - 120, 0 ].max
+      ok, out = Probe.run("ffprobe", "-v", "error", "-select_streams", index.to_s, "-read_intervals", "#{from}%",
+                          "-show_entries", "packet=pts_time,duration_time", "-of", "csv=p=0", source, timeout: 300, stderr: false)
+      return unless ok
+
+      ends = out.lines.filter_map { |line| pts, length = line.strip.split(","); pts.to_f + length.to_f if pts.present? && pts != "N/A" }
+      ends.max&.-(start)
     end
 
     def stream_duration(stream)

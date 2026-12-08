@@ -66,6 +66,26 @@ class ShrinkPipelineTest < ActiveJob::TestCase
     assert_equal "ready", shrink.status, shrink.error
   end
 
+  test "an .m2ts whose kept streams report no duration is measured by its last packets" do
+    m2ts = "#{@root}/data/movies/Tiny (2020)/Tiny (2020).m2ts"
+    FileUtils.rm(@movie)
+    system("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:duration=3", "-f", "lavfi", "-i", "sine=duration=3",
+           "-f", "lavfi", "-i", "sine=frequency=880:duration=6", "-map", "0", "-map", "1", "-map", "2", "-c:v", "libx264", "-preset", "ultrafast",
+           "-c:a", "ac3", "-metadata:s:a:0", "language=eng", "-metadata:s:a:1", "language=rus", m2ts, exception: true)
+    LibraryScan.new.run
+    file = MediaFile.find_by!(path: m2ts)
+    assert_operator file.duration, :>, 5
+    probe = file.probe.merge("streams" => file.probe["streams"].map { _1.except("duration", "tags") }) # like the Blu-ray: duration=N/A
+    file.update_columns(probe:)
+
+    operation = Operation.create!(user: users(:admin), media_file_ids: [ file.id ])
+    operation.use_preset(presets(:quick), "min_gain_pct" => 0)
+    operation.save!
+    perform_enqueued_jobs { operation.start! }
+    shrink = operation.shrinks.sole
+    assert_equal "ready", shrink.status, shrink.error
+  end
+
   test "an unexpected error leaves the shrink retryable, not stuck as running" do
     original = Stage.method(:for)
     Stage.define_singleton_method(:for) { |_| raise NameError, "boom" }
