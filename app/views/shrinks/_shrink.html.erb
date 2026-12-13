@@ -1,6 +1,6 @@
 <% stages = shrink.phase_stages %>
 <% current = stages.index(shrink.stage) || stages.size %>
-<li class="list-row items-center">
+<li id="<%= dom_id(shrink) %>" class="list-row items-center">
   <% if shrink.status == "needs_attention" %>
     <input type="checkbox" name="ids[]" value="<%= shrink.id %>" form="bulk-shrinks" class="checkbox checkbox-sm"
            data-checkall-target="box" aria-label="Select <%= shrink.name %>">

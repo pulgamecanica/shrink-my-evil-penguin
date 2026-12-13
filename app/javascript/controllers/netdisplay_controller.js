@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { cable } from "@hotwired/turbo-rails"
 
-const POLL = 2000
+const KEEP = 90
+const STALE_AFTER = 10_000
 const TAU = Math.PI * 2
 const rate = (b) => (b == null ? "–" : b >= 1e7 ? `${Math.round(b / 1e6)} MB/s` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB/s` : `${Math.round(b / 1e3)} kB/s`)
 const level = (b) => Math.min(1, Math.log10(1 + (b || 0) / 1e5) / 3.1)
@@ -25,7 +27,7 @@ export default class extends Controller {
 
   disconnect() {
     this.started = false
-    clearTimeout(this.poller)
+    this.unsubscribe()
     cancelAnimationFrame(this.frame)
     document.removeEventListener("visibilitychange", this.refresh)
     window.removeEventListener("resize", this.refresh)
@@ -56,22 +58,43 @@ export default class extends Controller {
     this.colors = this.palette()
     for (const canvas of [this.wavesTarget, this.linesTarget, ...this.navCanvasTargets]) this.fit(canvas)
 
-    clearTimeout(this.poller)
-    if (this.active && !document.hidden) this.poll()
+    if (this.active) this.subscribe()
+    else this.unsubscribe()
     cancelAnimationFrame(this.frame)
     if ((this.showWaves || style === "lines") && !document.hidden && !this.still) this.loop()
     this.draw()
     this.render()
   }
 
-  async poll() {
+  // The history comes once over HTTP; then the worker pushes each new sample over the page's cable connection
+  async subscribe() {
+    if (this.subscription) return
+    this.subscription = cable.subscribeTo({ channel: "TelemetryChannel" }, { received: (point) => this.receive(point) })
+    this.staleTimer = setInterval(() => this.markStale(), 2000)
     try {
       const res = await fetch(this.urlValue, { headers: { Accept: "application/json" } })
-      if (res.ok) this.sample = await res.json()
-    } catch { this.sample = { stale: true, history: [] } }
+      if (res.ok) this.receive(await res.json())
+    } catch {}
+  }
+
+  unsubscribe() {
+    this.subscription?.then((s) => s.unsubscribe())
+    this.subscription = null
+    clearInterval(this.staleTimer)
+  }
+
+  receive(point) {
+    const history = point.history || [ ...(this.sample.history || []), [ point.at, point.ping, point.down, point.up ] ].slice(-KEEP)
+    this.sample = { ...point, history, stale: point.stale ?? false }
+    this.received = Date.now()
     this.render()
     if (this.still) this.draw()
-    if (this.active && !document.hidden) this.poller = setTimeout(() => this.poll(), POLL)
+  }
+
+  markStale() {
+    if (this.sample.stale || Date.now() - this.received < STALE_AFTER) return
+    this.sample = { ...this.sample, stale: true }
+    this.render()
   }
 
   loop() {
