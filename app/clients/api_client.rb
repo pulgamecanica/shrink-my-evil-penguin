@@ -50,7 +50,7 @@ class ApiClient
 
     def request(req, attempts: 2, read_timeout: TIMEOUT)
       u = req.uri
-      res = Net::HTTP.start(u.host, u.port, use_ssl: u.scheme == "https", open_timeout: TIMEOUT, read_timeout:) do
+      res = Net::HTTP.start(u.host, u.port, use_ssl: u.scheme == "https", open_timeout: TIMEOUT, read_timeout:, max_retries: attempts - 1) do
         _1.request(req)
       end
       raise Error.new(error_message(res), status: res.code.to_i) unless res.is_a?(Net::HTTPSuccess)
