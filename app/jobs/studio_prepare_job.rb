@@ -18,13 +18,13 @@ class StudioPrepareJob < ApplicationJob
     @errors = {}
     jellyfin = jellyfin_id
 
-    update(@extracted ? "ready" : "preparing", "step" => "sidecars")
+    update(@extracted ? "ready" : "preparing", "step" => "sidecars", "refreshing" => @extracted)
     sidecars = load_sidecars
     unless @extracted
       jellyfin ? subtitles_from_jellyfin(jellyfin) : extract_with_ffmpeg
       @extracted = true
     end
-    @tracks = embedded + sidecars
+    @tracks = embedded + sidecars + (jellyfin ? external_from_jellyfin(jellyfin, sidecars) : [])
     audio = Array(@file.probe&.dig("streams")).any? { _1["codec_type"] == "audio" }
     @waveform = "none" if @waveform == "pending" && !(jellyfin && audio)
     update("ready")
@@ -63,6 +63,26 @@ class StudioPrepareJob < ApplicationJob
       rescue ApiClient::Error => e
         @errors[track["key"]] = "Jellyfin couldn't extract it (#{e.message})."
       end
+    end
+
+    # Subtitles Jellyfin keeps in its own metadata folder, such as the ones its plugins download.
+    def external_from_jellyfin(id, sidecars)
+      client = Integration.for(:jellyfin).client
+      ours = sidecars.map { Studio.jellyfin_path(File.join(File.dirname(@file.path), _1["name"])) }
+      client.external_subtitles(id).reject { ours.include?(_1["Path"]) }.map do |stream|
+        key = "j#{Digest::MD5.hexdigest(stream['Path'] || stream['Index'].to_s)[0, 10]}"
+        track = { "key" => key, "kind" => "jellyfin", "lang" => Language.normalize(stream["Language"].presence || "und"),
+                  "title" => stream["Title"].presence, "codec" => stream["Codec"], "forced" => !!stream["IsForced"],
+                  "name" => File.basename(stream["Path"].to_s), "text" => !!stream["IsTextSubtitleStream"] }
+        next track unless track["text"]
+
+        File.write(@dir.join("#{key}.srt"), client.subtitle(id, stream["Index"]))
+        track.merge("file" => "#{key}.srt")
+      rescue ApiClient::Error => e
+        track.merge("error" => "Jellyfin couldn't send it (#{e.message}).")
+      end
+    rescue ApiClient::Error
+      @tracks.select { _1["kind"] == "jellyfin" }
     end
 
     def draw_waveform(id)
@@ -104,16 +124,28 @@ class StudioPrepareJob < ApplicationJob
       ok, listing = Probe.run("ls", "-1", File.dirname(@file.path), timeout: 30)
       return [] unless ok
 
-      listing.lines.map(&:chomp).select { Studio.sidecar?(@file.path, _1) }.sort.map do |name|
+      Studio.subtitle_files(@file.path, listing.lines.map(&:chomp)).map do |name|
         key = "s#{Digest::MD5.hexdigest(name)[0, 10]}"
         copy = @dir.join("#{key}.src#{File.extname(name)}").to_s
         path = File.join(File.dirname(@file.path), name)
-        track = Studio.sidecar_meta(@file.path, name).merge("key" => key, "kind" => "sidecar", "path" => path, "name" => name, "text" => true)
+        track = Studio.sidecar_meta(@file.path, name).merge("key" => key, "kind" => "sidecar", "name" => name, "text" => true)
+        if (codec = Studio::PICTURE_EXTS[Studio.extension(name)])
+          next track.merge("text" => false, "codec" => codec)
+        end
+
+        track["path"] = path if Studio.sidecar?(@file.path, name)
         copied, = Probe.run("cp", path, copy, timeout: 60)
-        converted, = Probe.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", copy, "-f", "srt", @dir.join("#{key}.srt").to_s, timeout: 60) if copied
+        converted = copied && to_srt(copy, @dir.join("#{key}.srt").to_s)
         FileUtils.rm_f(copy)
         converted ? track.merge("file" => "#{key}.srt") : track.merge("text" => false, "error" => "Couldn't read this file as subtitles.")
       end
+    end
+
+    # MicroDVD (.sub) counts frames, so it needs the video's frame rate; other .sub formats reject that option.
+    def to_srt(source, target)
+      fps = Array(@file.probe&.dig("streams")).find { _1["codec_type"] == "video" }&.dig("r_frame_rate")
+      attempts = Studio.extension(source) == "sub" && fps ? [ [ "-subfps", fps ], [] ] : [ [] ]
+      attempts.any? { |options| Probe.run("ffmpeg", "-nostdin", "-v", "error", "-y", *options, "-i", source, "-f", "srt", target, timeout: 60).first }
     end
 
     # Without Jellyfin the worker reads the whole file over the network: much slower, but it needs nothing else.

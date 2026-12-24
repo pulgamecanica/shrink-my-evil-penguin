@@ -10,6 +10,12 @@ class StudioTest < ActiveSupport::TestCase
     assert_not Studio.sidecar?(VIDEO, "Big (2001).en.srt")
   end
 
+  test "every kind of subtitle file is found, and a VobSub pair counts once" do
+    base = "Big (2001) Bluray-1080p"
+    names = %w[en.srt es.smi fr.sub de.idx de.sub it.sup nfo].map { "#{base}.#{_1}" }
+    assert_equal %w[de.idx en.srt es.smi fr.sub it.sup].map { "#{base}.#{_1}" }, Studio.subtitle_files(VIDEO, names)
+  end
+
   test "sidecar names give language, forced and SDH" do
     assert_equal({ "lang" => "spa", "forced" => true, "title" => nil }, Studio.sidecar_meta(VIDEO, "Big (2001) Bluray-1080p.es.forced.srt"))
     assert_equal({ "lang" => "eng", "forced" => false, "title" => "SDH" }, Studio.sidecar_meta(VIDEO, "Big (2001) Bluray-1080p.eng.sdh.srt"))

@@ -12,6 +12,11 @@ class JellyfinClient < ApiClient
     items.find { _1["Path"] == path }&.dig("Id")
   end
 
+  def external_subtitles(item_id)
+    item = get_json("/Items?#{{ Ids: item_id, Fields: 'MediaStreams' }.to_query}", auth).fetch("Items", []).first
+    Array(item&.dig("MediaStreams")).select { _1["Type"] == "Subtitle" && _1["IsExternal"] }
+  end
+
   def video(item_id, rest, query)
     res = request(Net::HTTP::Get.new(uri("/Videos/#{item_id}/#{rest}#{"?#{query}" if query.present?}"), auth), read_timeout: 60)
     [ res.body, res["Content-Type"] ]

@@ -1,6 +1,8 @@
 module Studio
   TEXT_CODECS = %w[subrip srt ass ssa webvtt mov_text text].freeze
   SIDECAR_EXTS = %w[srt vtt ass ssa].freeze
+  READ_ONLY_EXTS = %w[smi sami sub].freeze
+  PICTURE_EXTS = { "sup" => "hdmv_pgs_subtitle", "idx" => "dvd_subtitle" }.freeze
   PEAKS_PER_SECOND = 20
 
   module_function
@@ -37,13 +39,15 @@ module Studio
     StudioPrepareJob.perform_later(media_file)
   end
 
+  def jellyfin_path(path) = path.sub(/\A#{Regexp.escape(Config.get(:media_root))}/, Config.get(:jellyfin_path_prefix))
+
   def jellyfin_id(media_file)
     return media_file.jellyfin_id if media_file.jellyfin_id
 
     integration = Integration.for(:jellyfin)
     return unless integration.active?
 
-    path = media_file.path.sub(/\A#{Regexp.escape(Config.get(:media_root))}/, Config.get(:jellyfin_path_prefix))
+    path = jellyfin_path(media_file.path)
     bare = title_of(media_file)[:name].sub(/\s*[(\[].*\z/, "")
     id = media_file.library == "show" ? integration.client.item_id(path, title: nil, series: bare) : integration.client.item_id(path, title: bare)
     media_file.update_column(:jellyfin_id, id) if id
@@ -80,9 +84,16 @@ module Studio
     end
   end
 
-  def sidecar?(video_path, filename)
-    base = File.basename(video_path, ".*")
-    filename.start_with?("#{base}.") && SIDECAR_EXTS.include?(File.extname(filename).delete(".").downcase)
+  def extension(filename) = File.extname(filename).delete(".").downcase
+
+  def sidecar?(video_path, filename, exts = SIDECAR_EXTS)
+    filename.start_with?("#{File.basename(video_path, ".*")}.") && exts.include?(extension(filename))
+  end
+
+  def subtitle_files(video_path, filenames)
+    found = filenames.select { sidecar?(video_path, _1, SIDECAR_EXTS + READ_ONLY_EXTS + PICTURE_EXTS.keys) }
+    vobsubs = found.select { extension(_1) == "idx" }.map { File.basename(_1, ".*") }
+    found.reject { extension(_1) == "sub" && vobsubs.include?(File.basename(_1, ".*")) }.sort
   end
 
   def sidecar_meta(video_path, filename)

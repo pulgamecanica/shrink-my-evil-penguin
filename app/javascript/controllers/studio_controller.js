@@ -100,7 +100,7 @@ export default class extends Controller {
     if (this.ready) {
       this.loadingTarget.hidden = true
       if (status.peaks && !this.peaks) this.loadPeaks(status.peaks_rate)
-      if (status.waveform === "pending") this.pollTimer = setTimeout(() => this.poll(), 3000)
+      if (status.waveform === "pending" || status.refreshing) this.pollTimer = setTimeout(() => this.poll(), 3000)
     } else if (status.state === "failed") {
       this.loadingTextTarget.textContent = `Couldn't read the file: ${status.error}`
       this.loadingBarTarget.hidden = true
@@ -140,7 +140,7 @@ export default class extends Controller {
 
   async loadTrack(track) {
     if (!track.text || track.status === "loading" || track.cues) return
-    if (!this.ready || !["embedded", "sidecar"].includes(track.kind)) return
+    if (!this.ready || !["embedded", "sidecar", "jellyfin"].includes(track.kind)) return
     track.status = "loading"
     try {
       const res = await fetch(this.trackUrlValue.replace("__KEY__", track.key))
@@ -343,11 +343,11 @@ export default class extends Controller {
 
   source(t) {
     const codec = { subrip: "SRT", ass: "ASS", ssa: "SSA", webvtt: "VTT", mov_text: "MP4", hdmv_pgs_subtitle: "PGS", dvd_subtitle: "VobSub", dvb_subtitle: "DVB" }[t.codec] || t.codec
-    return { embedded: `#${t.index} · ${codec}`, sidecar: "file", new: "new", import: "imported" }[t.kind] || ""
+    return { embedded: `#${t.index} · ${codec}`, sidecar: "file", jellyfin: "Jellyfin", new: "new", import: "imported" }[t.kind] || ""
   }
 
   sourceLong(t) {
-    return { embedded: `Inside the video file (stream #${t.index}, ${t.codec})`, sidecar: `Subtitle file next to the video: ${t.name}`, new: "New track, not saved yet", import: "Imported from your computer, not saved yet" }[t.kind] || ""
+    return { embedded: `Inside the video file (stream #${t.index}, ${t.codec})`, sidecar: `Subtitle file next to the video: ${t.name}`, jellyfin: `Kept by Jellyfin, not next to the video: ${t.name}. Saving creates a copy next to the video`, new: "New track, not saved yet", import: "Imported from your computer, not saved yet" }[t.kind] || ""
   }
 
   // Columns

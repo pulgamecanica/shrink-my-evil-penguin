@@ -36,8 +36,7 @@ class WriteSidecarJob < ApplicationJob
       integration = Integration.for(:jellyfin)
       return unless integration.active?
 
-      path = media_file.path.sub(/\A#{Regexp.escape(Config.get(:media_root))}/, Config.get(:jellyfin_path_prefix))
-      integration.client.media_updated(path => "Modified")
+      integration.client.media_updated(Studio.jellyfin_path(media_file.path) => "Modified")
     rescue ApiClient::Error => e
       Rails.logger.warn("Jellyfin refresh after subtitle save failed: #{e.message}")
     end
