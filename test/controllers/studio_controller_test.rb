@@ -50,6 +50,22 @@ class StudioControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a stuck video stream is tried once and never takes more than its share of web threads" do
+    @file.update!(jellyfin_id: "abc")
+    Integration.for(:jellyfin).update!(url: "http://jellyfin.test", enabled: true, credentials: { "api_key" => "k" })
+    stream = stub_request(:get, "http://jellyfin.test/Videos/abc/hls1/main/0.ts").to_timeout
+    3.times { get studio_hls_path(@file, rest: "hls1/main/0.ts") }
+    assert_response :bad_gateway
+    assert_requested stream, times: 3
+
+    StudioController::VIDEO_SLOTS.acquire(2)
+    get studio_hls_path(@file, rest: "hls1/main/0.ts")
+    assert_response :service_unavailable
+    assert_requested stream, times: 3
+  ensure
+    StudioController::VIDEO_SLOTS.release(2 - StudioController::VIDEO_SLOTS.available_permits)
+  end
+
   test "the docs render from docs/*.md with a sidebar of sections, alone or embedded" do
     get docs_path("subtitle-studio")
     assert_select "h2#saving-and-versions"

@@ -13,7 +13,7 @@ class JellyfinClient < ApiClient
   end
 
   def video(item_id, rest, query)
-    res = request(Net::HTTP::Get.new(uri("/Videos/#{item_id}/#{rest}#{"?#{query}" if query.present?}"), auth), read_timeout: 60)
+    res = request(Net::HTTP::Get.new(uri("/Videos/#{item_id}/#{rest}#{"?#{query}" if query.present?}"), auth), attempts: 1, read_timeout: 20)
     [ res.body, res["Content-Type"] ]
   end
 

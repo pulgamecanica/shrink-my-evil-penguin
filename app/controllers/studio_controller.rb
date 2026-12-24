@@ -1,5 +1,7 @@
 class StudioController < ApplicationController
   MAX_BODY = 5_000_000
+  # Fewer than Puma's threads: a stuck Jellyfin transcode must not take the whole app down.
+  VIDEO_SLOTS = Concurrent::Semaphore.new(2)
 
   before_action(except: :index) { @file = MediaFile.find(params[:id]) }
 
@@ -51,7 +53,13 @@ class StudioController < ApplicationController
     rest = params[:rest].to_s
     return head(:bad_request) unless (id = Studio.jellyfin_id(@file)) && rest.match?(%r{\A[\w./-]+\z}) && !rest.include?("..")
 
-    body, type = Integration.for(:jellyfin).client.video(id, rest, request.query_string)
+    return head(:service_unavailable) unless VIDEO_SLOTS.try_acquire
+
+    begin
+      body, type = Integration.for(:jellyfin).client.video(id, rest, request.query_string)
+    ensure
+      VIDEO_SLOTS.release
+    end
     send_data body, type:, disposition: "inline"
   rescue ApiClient::Error => e
     render plain: e.message, status: e.status || :bad_gateway
