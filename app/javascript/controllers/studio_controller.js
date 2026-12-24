@@ -6,6 +6,8 @@ const TICKS = { 2: 0.25, 5: 0.5, 10: 1, 20: 2, 60: 5, 300: 30, 900: 60 }
 const SPEEDS = [0.25, 0.5, 1, 1.5, 2]
 const WINDOW = 40
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
+// crypto.randomUUID is missing over plain http on a LAN hostname
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
 const rendered = new WeakMap()
 const setHtml = (el, html) => { if (rendered.get(el) !== html) { rendered.set(el, html); el.innerHTML = html } }
 const clock = (t, fine) => {
@@ -169,9 +171,9 @@ export default class extends Controller {
       this.playTarget.disabled = true
       return
     }
-    this.deviceId = localStorage.getItem("smep-device") || crypto.randomUUID()
+    this.deviceId = localStorage.getItem("smep-device") || randomId()
     localStorage.setItem("smep-device", this.deviceId)
-    this.playSession = crypto.randomUUID().replaceAll("-", "")
+    this.playSession = randomId()
     const params = new URLSearchParams({
       MediaSourceId: this.jellyfinIdValue, DeviceId: this.deviceId, PlaySessionId: this.playSession,
       VideoCodec: "h264", AudioCodec: "aac", TranscodingMaxAudioChannels: "2", MaxAudioChannels: "2", SegmentContainer: "ts",
