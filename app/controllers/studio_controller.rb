@@ -31,13 +31,13 @@ class StudioController < ApplicationController
     manifest = Studio.manifest(@file) || { "state" => "preparing", "progress" => 0 }
     tracks = manifest["key"] == Studio.cache_key(@file) ? manifest["tracks"] : Studio.embedded_tracks(@file)
     render json: manifest.slice("state", "step", "progress", "error", "peaks", "peaks_rate", "waveform", "waveform_progress", "waveform_error").merge(
-      "tracks" => tracks.map { _1.except("file").merge("language" => Language.name(_1["lang"])) }, "duration" => @file.duration
+      "refreshing" => !!(manifest["refreshing"] && Studio.busy?(manifest)), "tracks" => tracks.map { _1.except("file").merge("language" => Language.name(_1["lang"])) }, "duration" => @file.duration
     )
   end
 
   def track
     key = Array(Studio.manifest(@file)&.dig("tracks")).find { _1["key"] == params[:key] && _1["file"] }&.dig("key")
-    return head(:not_found) unless key.to_s.match?(/\A[es]\w+\z/)
+    return head(:not_found) unless key.to_s.match?(/\A[ejs]\w+\z/)
 
     send_file Studio.dir(@file).join("#{key}.srt"), type: "text/plain; charset=utf-8", disposition: "inline"
   end

@@ -37,6 +37,16 @@ class StudioJobsTest < ActiveJob::TestCase
     assert_operator File.size(Studio.dir(@file).join("peaks.bin")), :>=, 50
   end
 
+  test "SAMI and MicroDVD files are converted, using the video's frame rate, and never overwritten" do
+    File.write(@video.sub(".mkv", ".fr.sub"), "{25}{50}Bonjour\n{50}{60}Salut\n{61}{70}Merci\n")
+    File.write(@video.sub(".mkv", ".ko.smi"), "<SAMI><BODY><SYNC Start=1000><P Class=KRCC>Annyeong<SYNC Start=2000><P Class=KRCC>&nbsp;</BODY></SAMI>")
+    StudioPrepareJob.perform_now(@file)
+    tracks = Studio.manifest(@file)["tracks"].index_by { _1["lang"] }
+    assert_match(/00:00:01,000 --> 00:00:02,000\s+Bonjour/, File.read(Studio.dir(@file).join(tracks["fra"]["file"])))
+    assert_match "Annyeong", File.read(Studio.dir(@file).join(tracks["kor"]["file"]))
+    assert_nil tracks["fra"]["path"]
+  end
+
   test "with Jellyfin, subtitles and the waveform come from Jellyfin instead of reading the file" do
     Integration.for(:jellyfin).update!(url: "http://jf", credentials: { "api_key" => "k" })
     @file.update!(jellyfin_id: "abc")
@@ -45,12 +55,25 @@ class StudioJobsTest < ActiveJob::TestCase
     samples = ([ 1000 ] * 400 + [ -32_768 ] * 400).pack("s<*")
     stub_request(:get, %r{http://jf/Audio/abc/stream.wav}).to_return(body: ("R" * 44) + samples)
     stub_request(:delete, %r{http://jf/Videos/ActiveEncodings})
+    external = { "Type" => "Subtitle", "IsExternal" => true, "IsTextSubtitleStream" => true, "Codec" => "subrip", "Language" => "eng" }
+    beside = Studio.jellyfin_path(File.join(File.dirname(@video), "Tiny (2020).en.srt"))
+    stub_request(:get, %r{http://jf/Items\?.*Ids=abc}).to_return(body: { Items: [ { MediaStreams: [
+      external.merge("Index" => 7, "Path" => "/config/metadata/abc/Tiny (2020).eng.srt"), external.merge("Index" => 8, "Path" => beside),
+      { "Type" => "Subtitle", "IsExternal" => false, "Index" => index } ] } ] }.to_json)
+    stub_request(:get, "http://jf/Videos/abc/abc/Subtitles/7/0/Stream.srt").to_return(body: "1\n00:00:00,500 --> 00:00:01,500\nDownloaded\n")
 
     StudioPrepareJob.perform_now(@file)
     manifest = Studio.manifest(@file)
     assert_equal [ "ready", "done", "peaks.bin" ], manifest.values_at("state", "waveform", "peaks")
     assert_match "Desde Jellyfin", File.read(Studio.dir(@file).join("e#{index}.srt"))
     assert_equal [ 7, 255 ], File.binread(Studio.dir(@file).join("peaks.bin")).bytes
+    downloaded = manifest["tracks"].select { _1["kind"] == "jellyfin" }.sole
+    assert_equal [ "eng", "Tiny (2020).eng.srt", nil ], downloaded.values_at("lang", "name", "path")
+    assert_match "Downloaded", File.read(Studio.dir(@file).join(downloaded["file"]))
+
+    stub_request(:get, %r{http://jf/Items}).to_return(status: 500)
+    StudioPrepareJob.perform_now(@file)
+    assert_includes Studio.manifest(@file)["tracks"], downloaded, "a Jellyfin hiccup keeps the known ones"
   end
 
   test "opening a title twice queues one job" do

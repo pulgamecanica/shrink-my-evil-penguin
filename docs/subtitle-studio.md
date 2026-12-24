@@ -32,8 +32,10 @@ file Jellyfin doesn't know yet, subtitles can still be edited and saved, just wi
 
 ## Tracks
 
-The track tabs sit right above the subtitle columns and list every track: the ones inside the video file and the
-subtitle files next to it. Each visible track gets its own column and its own row on the timeline; there is no limit.
+The track tabs sit right above the subtitle columns and list every track: the ones inside the video file, the
+subtitle files next to it (.srt, .vtt, .ass, .ssa, .smi, .sub, and .sup or .idx pictures) and the ones Jellyfin keeps in
+its own folder, such as those its plugins download. Saving one of Jellyfin's, a .smi or a .sub creates a new .srt next to
+the video. Each visible track gets its own column and its own row on the timeline; there is no limit.
 With many tracks the tabs scroll sideways.
 
 - **Click a track** (its tab or its column title) to make it the track you edit. Exactly one track is edited at a
